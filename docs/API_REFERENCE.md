@@ -8,6 +8,22 @@ For design rationale and failure-scenario analysis see
 `docs/superpowers/specs/2026-05-28-payments-domain-design.md` and
 `docs/superpowers/specs/2026-06-19-postgresql-refactor-design.md`.
 
+## API Model — Deviation from Original Spec
+
+The original Sprint 1 spec modeled payments as account-to-account transfers
+(`from_account`, `to_account`, `amount: 125.50`, `currency: "USD"`). The
+implementation deliberately deviates:
+
+| Spec | Implemented | Rationale |
+|---|---|---|
+| `from_account` / `to_account` | `merchant_id` | Sprint 1 scope is merchant acquiring (one counterparty). Account-to-account transfer modeling is deferred until a second party exists; a synthetic `to_account` would be dead data. |
+| `amount: 125.50` (decimal) | `amount: 12550` (integer minor units) | Floats/decimals invite rounding drift in financial code. Integer cents are exact, and this matches the Sprint 2 finance-ops convention (`amount always in integer cents`). |
+| `currency: "USD"` | omitted | Single-currency (USD) system. Adding a currency column without multi-currency ledger logic would imply support that does not exist. Revisit when a second currency is required. |
+
+Sprint 2 integration note: the finance-ops service links payments via
+`source=payments-api` and also uses integer cents, so no conversion layer
+is needed at the reconciliation boundary (`POST /reconcile/match`).
+
 ---
 
 ## 1. HTTP API
