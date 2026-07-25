@@ -1,9 +1,11 @@
 """Transaction repository: data access for the Transaction aggregate."""
-from datetime import datetime
+from datetime import date, datetime, time
 from uuid import UUID
+
 from sqlalchemy.orm import Session
-from app.models.transaction import Transaction
+
 from app.models.enums import TransactionSource, TransactionStatus
+from app.models.transaction import Transaction
 
 
 class TransactionRepository:
@@ -64,4 +66,26 @@ class TransactionRepository:
             self._session.query(Transaction)
             .filter_by(account_id=account_id, external_id=external_id)
             .one_or_none()
+        )
+
+    def get_by_period(
+        self,
+        period_start: date,
+        period_end: date,
+    ) -> list[Transaction]:
+        """Return transactions with posted_at in [period_start, period_end] inclusive.
+
+        Budget dates are ``date``; ``Transaction.posted_at`` is ``datetime``.
+        We convert period_start to midnight and period_end to 23:59:59.999999
+        so the range is fully inclusive.
+        """
+        start_dt = datetime.combine(period_start, time.min)
+        end_dt = datetime.combine(period_end, time.max)
+        return (
+            self._session.query(Transaction)
+            .filter(
+                Transaction.posted_at >= start_dt,
+                Transaction.posted_at <= end_dt,
+            )
+            .all()
         )

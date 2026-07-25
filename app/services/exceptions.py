@@ -81,3 +81,11 @@ class DuplicateBudgetError(PaymentServiceError):
         )
         self.period_start = period_start
         self.period_end = period_end
+
+
+class BudgetHasNoLinesError(Exception):
+    def __init__(self, budget_id: UUID) -> None:
+        super().__init__(
+            f"budget {budget_id} has no budget lines; cannot calculate variance"
+        )
+        self.budget_id = budget_id
