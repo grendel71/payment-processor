@@ -122,3 +122,30 @@ def test_settle_missing_idempotency_header_422(client) -> None:
     created = _create(client, "s3").json()
     r = client.post(f"/payments/{created['id']}/settle")
     assert r.status_code == 422
+
+
+def test_settle_failed_payment_returns_409(client, db):
+    """A payment in FAILED state must reject settle with HTTP 409."""
+    from app.models.enums import PaymentStatus
+    from app.models.payment import Payment
+    from uuid import uuid4
+
+    payment_id = uuid4()
+    payment = Payment(
+        id=payment_id,
+        merchant_id=uuid4(),
+        idempotency_key="k-failed-settle",
+        amount=1000,
+        status=PaymentStatus.FAILED,
+    )
+    db.add(payment)
+    db.commit()
+
+    resp = client.post(
+        f"/payments/{payment_id}/settle",
+        headers=_headers("k-failed-settle"),
+    )
+
+    assert resp.status_code == 409
+    body = resp.json()
+    assert "detail" in body
