@@ -27,6 +27,16 @@ def test_audit_event_type_values() -> None:
     assert AuditEventType.SETTLEMENT_INITIATED == "settlement_initiated"
     assert AuditEventType.SETTLEMENT_SUCCEEDED == "settlement_succeeded"
     assert AuditEventType.SETTLEMENT_FAILED == "settlement_failed"
+    assert AuditEventType.TRANSACTION_CREATED == "transaction_created"
+    assert AuditEventType.BUDGET_CREATED == "budget_created"
+    assert set(e.value for e in AuditEventType) == {
+        "payment_created",
+        "settlement_initiated",
+        "settlement_succeeded",
+        "settlement_failed",
+        "transaction_created",
+        "budget_created",
+    }
 
 
 def test_budget_status_values() -> None:

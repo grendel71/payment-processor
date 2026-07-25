@@ -52,9 +52,17 @@ class BudgetRepository:
             .one_or_none()
         )
 
-    def get_by_period(self, period_start: date, period_end: date) -> Budget | None:
+    def get_overlapping(self, period_start: date, period_end: date) -> list[Budget]:
+        """Return budgets whose period overlaps with [period_start, period_end] (inclusive).
+
+        Two date ranges [a_start, a_end] and [b_start, b_end] overlap when:
+            a_start <= b_end AND a_end >= b_start
+        """
         return (
             self._session.query(Budget)
-            .filter_by(period_start=period_start, period_end=period_end)
-            .first()
+            .filter(
+                Budget.period_start <= period_end,
+                Budget.period_end >= period_start,
+            )
+            .all()
         )

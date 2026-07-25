@@ -60,9 +60,9 @@ class BudgetService:
                 raise IdempotencyConflictError(idempotency_key)
             return existing, False
 
-        # Check for duplicate period
-        duplicate = self._budgets.get_by_period(period_start, period_end)
-        if duplicate is not None:
+        # Check for overlapping budget periods
+        overlapping = self._budgets.get_overlapping(period_start, period_end)
+        if overlapping:
             raise DuplicateBudgetError(
                 period_start=str(period_start),
                 period_end=str(period_end),

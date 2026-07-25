@@ -175,3 +175,82 @@ def test_create_budget_missing_idempotency_key_returns_422(client):
         json=_create_payload(),
     )
     assert r.status_code == 422
+
+
+# ---------------------------------------------------------------------------
+# POST /budgets  —  overlapping period detection (not just exact match)
+# ---------------------------------------------------------------------------
+def test_create_budget_overlapping_period_returns_409(client):
+    """Two budgets with genuinely overlapping but non-identical periods return 409.
+
+    Jul 1–Sep 30 and Aug 1–Oct 31 overlap in Aug–Sep — second create must fail.
+    """
+    r1 = _create(client, "k-overlap-1")
+    assert r1.status_code == 201
+
+    r2 = _create(
+        client,
+        "k-overlap-2",
+        period_start="2026-08-01",
+        period_end="2026-10-31",
+    )
+    assert r2.status_code == 409
+    assert "detail" in r2.json()
+
+
+def test_create_budget_non_overlapping_period_returns_201(client):
+    """Two budgets with non-overlapping periods both succeed (boundary check).
+
+    Jul 1–Jul 31 and Aug 1–Aug 31 are adjacent but non-overlapping.
+    """
+    r1 = _create(
+        client,
+        "k-non-overlap-1",
+        period_start="2026-07-01",
+        period_end="2026-07-31",
+    )
+    assert r1.status_code == 201
+
+    r2 = _create(
+        client,
+        "k-non-overlap-2",
+        period_start="2026-08-01",
+        period_end="2026-08-31",
+    )
+    assert r2.status_code == 201
+
+
+# ---------------------------------------------------------------------------
+# Audit event correctness
+# ---------------------------------------------------------------------------
+def test_budget_creation_writes_correct_audit_event_type(client):
+    """Creating a budget writes an audit event with event_type='budget_created'.
+
+    Verifies the fix to AuditEventRepository.create_generic() so that
+    event_type is actually stored (not hardcoded to 'payment_created').
+    """
+    from sqlalchemy import text
+
+    r = _create(client, "k-audit-1")
+    assert r.status_code == 201
+    budget_id = r.json()["id"]
+
+    # Query the audit_events table directly via the test engine
+    # (the client fixture has already monkeypatched app.db to use the test engine)
+    from app import db as db_module
+    with db_module.SessionLocal() as db:
+        row = db.execute(
+            text(
+                "SELECT event_type, entity_type, entity_id::text "
+                "FROM audit_events "
+                "WHERE entity_id = :eid "
+                "ORDER BY created_at DESC LIMIT 1"
+            ),
+            {"eid": budget_id},
+        ).fetchone()
+
+    assert row is not None, "expected audit event for budget creation"
+    assert row.event_type == "budget_created", (
+        f"expected 'budget_created', got {row.event_type!r}"
+    )
+    assert row.entity_type == "budget"

@@ -45,7 +45,7 @@ class AuditEventRepository:
             entity_type=entity_type,
             entity_id=entity_id,
             payment_id=None,
-            event_type=AuditEventType.PAYMENT_CREATED,  # reuse existing enum for now
+            event_type=AuditEventType(event_type),
             payload=payload,
         )
         self._session.add(event)
