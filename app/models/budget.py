@@ -52,6 +52,7 @@ class Budget(Base):
         back_populates="budget",
         cascade="all, delete-orphan",
         lazy="selectin",
+        order_by="BudgetLine.created_at",
     )
     variance_alerts: Mapped[list["VarianceAlert"]] = relationship(  # noqa: F821
         back_populates="budget",
@@ -79,5 +80,6 @@ class BudgetLine(Base):
     )
     category: Mapped[str] = mapped_column(String(64), nullable=False)
     amount_cents: Mapped[int] = mapped_column(Integer, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(default=_utcnow, nullable=False)
 
     budget: Mapped["Budget"] = relationship(back_populates="budget_lines")
