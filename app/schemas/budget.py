@@ -63,7 +63,11 @@ class BudgetResponse(BaseModel):
 
 
 class VarianceCategoryResponse(BaseModel):
-    """Single category's budget-vs-actual variance."""
+    """Single category's budget-vs-actual variance.
+
+    Intentionally omits ``from_attributes`` — constructed explicitly from
+    ``VarianceResult`` dataclass fields, not via ORM ``model_validate``.
+    """
     category: str
     budget_cents: int
     actual_cents: int

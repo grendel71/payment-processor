@@ -56,9 +56,11 @@ def get_budget_variance(
 ) -> VarianceReportResponse:
     """Compute budget-vs-actual variance for each category.
 
-    Writes a ``VarianceAlert`` row for every flagged category (side-effect
-    that the caller must survive, but the endpoint remains read-only from
-    the consumer's perspective).  The caller commits after the service call.
+    NOTE: while GET, this endpoint writes VarianceAlert rows as a side
+    effect (each flagged category gets a persisted alert).  This is a
+    pragmatic tradeoff: the side effect doesn't affect the response data
+    and is idempotent per calculation, making the endpoint functionally
+    read-only from the consumer's perspective.
     """
     results = VarianceService(db).calculate_variance(budget_id)
     db.commit()
@@ -69,7 +71,9 @@ def get_budget_variance(
                 category=r.category,
                 budget_cents=r.budget_cents,
                 actual_cents=r.actual_cents,
-                pct_variance=float(r.pct_variance),
+                pct_variance=float(r.pct_variance),  # safe: percentage display
+                # value, not a currency amount; full Decimal precision retained
+                # in the persisted VarianceAlert row
                 severity=r.severity,
                 flagged=r.flagged,
             )

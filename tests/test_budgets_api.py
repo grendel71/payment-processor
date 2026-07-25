@@ -275,7 +275,7 @@ def test_budget_creation_writes_correct_audit_event_type(client):
 ACCOUNT_ID = "550e8400-e29b-41d4-a716-446655440001"
 
 
-@pytest.fixture(autouse=True)
+@pytest.fixture()
 def seed_account_for_variance(engine, truncate_tables):
     """Re-seed the default account after table truncation so transaction
     inserts don't fail on the FK constraint."""
@@ -344,7 +344,7 @@ def test_variance_404_unknown_budget(client):
     assert r.status_code == 404
 
 
-def test_variance_two_flagged_categories(client, engine):
+def test_variance_two_flagged_categories(client, engine, seed_account_for_variance):
     """Budget with 2 overspent categories: both flagged with correct severity.
 
     Payroll:  budget=135000000, actual=155250000 → pct=0.15 → WARNING, flagged
@@ -420,7 +420,7 @@ def test_variance_two_flagged_categories(client, engine):
     assert s["pct_variance"] == pytest.approx(0.0, abs=0.001)
 
 
-def test_variance_category_within_threshold(client, engine):
+def test_variance_category_within_threshold(client, engine, seed_account_for_variance):
     """Category at exactly budget (0% variance) is not flagged."""
     r = _create(client, "k-var-threshold")
     assert r.status_code == 201
@@ -462,7 +462,7 @@ def test_variance_category_within_threshold(client, engine):
         assert cat["pct_variance"] == pytest.approx(0.0, abs=0.001)
 
 
-def test_variance_response_shape_matches_spec(client, engine):
+def test_variance_response_shape_matches_spec(client, engine, seed_account_for_variance):
     """Every category entry has all 6 required fields with correct types."""
     r = _create(client, "k-var-shape")
     assert r.status_code == 201
