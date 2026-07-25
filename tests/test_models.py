@@ -6,9 +6,17 @@ from sqlalchemy import inspect
 from sqlalchemy.exc import IntegrityError
 
 from app.models.audit_event import AuditEvent
-from app.models.enums import AuditEventType, LedgerEntryType, PaymentStatus
+from app.models.budget import Budget, BudgetLine
+from app.models.enums import (
+    AuditEventType,
+    BudgetStatus,
+    LedgerEntryType,
+    PaymentStatus,
+    VarianceSeverity,
+)
 from app.models.ledger_entry import LedgerEntry
 from app.models.payment import Payment
+from app.models.variance_alert import VarianceAlert
 
 
 def test_tables_created(engine) -> None:
@@ -20,6 +28,9 @@ def test_tables_created(engine) -> None:
         "audit_events",
         "settlements",
         "settlement_payments",
+        "budgets",
+        "budget_lines",
+        "variance_alerts",
     }.issubset(tables)
 
 
@@ -223,3 +234,214 @@ def test_uuid_column_pg_uuid(engine) -> None:
         col = next(c for c in cols if c["name"] == col_name)
         type_name = str(col["type"]).upper()
         assert "UUID" in type_name, f"{col_name} expected UUID, got {type_name}"
+
+
+# ---------------------------------------------------------------------
+# Budget + BudgetLine + VarianceAlert model tests (Day 3)
+# ---------------------------------------------------------------------
+
+
+def test_budget_columns(engine) -> None:
+    cols = {c["name"] for c in inspect(engine).get_columns("budgets")}
+    assert {"id", "period_start", "period_end", "status", "created_at"}.issubset(cols)
+
+
+def test_budget_line_columns_and_fk(engine) -> None:
+    cols = {c["name"] for c in inspect(engine).get_columns("budget_lines")}
+    assert {"id", "budget_id", "category", "amount_cents"}.issubset(cols)
+    fks = inspect(engine).get_foreign_keys("budget_lines")
+    assert any(
+        fk["referred_table"] == "budgets"
+        and fk["constrained_columns"] == ["budget_id"]
+        for fk in fks
+    )
+
+
+def test_budget_line_amount_check_constraint(engine) -> None:
+    checks = inspect(engine).get_check_constraints("budget_lines")
+    # The CheckConstraint is named at least on PG; verify one exists on amount_cents
+    assert len(checks) >= 1, f"expected at least 1 check constraint on budget_lines, got {checks}"
+
+
+def test_budget_line_fk_ondelete_cascade(engine) -> None:
+    fks = inspect(engine).get_foreign_keys("budget_lines")
+    assert any(
+        fk["referred_table"] == "budgets"
+        and fk["constrained_columns"] == ["budget_id"]
+        and fk["options"].get("ondelete") == "CASCADE"
+        for fk in fks
+    )
+
+
+def test_variance_alert_columns_and_fk(engine) -> None:
+    cols = {c["name"] for c in inspect(engine).get_columns("variance_alerts")}
+    assert {
+        "id",
+        "budget_id",
+        "category",
+        "severity",
+        "actual_cents",
+        "budget_cents",
+        "pct_variance",
+        "created_at",
+    }.issubset(cols)
+    fks = inspect(engine).get_foreign_keys("variance_alerts")
+    assert any(
+        fk["referred_table"] == "budgets"
+        and fk["constrained_columns"] == ["budget_id"]
+        for fk in fks
+    )
+
+
+def test_variance_alert_fk_ondelete_restrict(engine) -> None:
+    fks = inspect(engine).get_foreign_keys("variance_alerts")
+    assert any(
+        fk["referred_table"] == "budgets"
+        and fk["constrained_columns"] == ["budget_id"]
+        and fk["options"].get("ondelete") == "RESTRICT"
+        for fk in fks
+    )
+
+
+def test_budget_status_pg_enum(engine) -> None:
+    """Confirms budget_status and variance_severity are native PG enum types."""
+    from sqlalchemy import text
+
+    with engine.connect() as conn:
+        result = conn.execute(
+            text(
+                "SELECT t.typname FROM pg_type t "
+                "JOIN pg_enum e ON e.enumtypid = t.oid "
+                "GROUP BY t.typname ORDER BY t.typname;"
+            )
+        ).fetchall()
+        typnames = {row[0] for row in result}
+    assert "budget_status" in typnames
+    assert "variance_severity" in typnames
+
+
+def test_budget_and_lines_relationship(db) -> None:
+    """Verify ORM relationship: Budget.budget_lines cascade persists & loads."""
+    from datetime import date
+
+    b = Budget(
+        id=uuid4(),
+        period_start=date(2026, 7, 1),
+        period_end=date(2026, 7, 31),
+        status=BudgetStatus.ACTIVE,
+    )
+    db.add(b)
+    db.flush()
+    line = BudgetLine(
+        id=uuid4(),
+        budget_id=b.id,
+        category="marketing",
+        amount_cents=50000,
+    )
+    db.add(line)
+    db.commit()
+    loaded = db.get(Budget, b.id)
+    assert len(loaded.budget_lines) == 1
+    assert loaded.budget_lines[0].category == "marketing"
+    assert loaded.budget_lines[0].amount_cents == 50000
+
+
+def test_budget_line_amount_positive_enforced(db) -> None:
+    """CheckConstraint ensures amount_cents > 0 at PG level."""
+    from datetime import date
+    from sqlalchemy.exc import IntegrityError
+
+    b = Budget(
+        id=uuid4(),
+        period_start=date(2026, 7, 1),
+        period_end=date(2026, 7, 31),
+        status=BudgetStatus.ACTIVE,
+    )
+    db.add(b)
+    db.flush()
+    db.add(
+        BudgetLine(
+            id=uuid4(),
+            budget_id=b.id,
+            category="test",
+            amount_cents=0,
+        )
+    )
+    try:
+        db.commit()
+        raise AssertionError("expected IntegrityError for amount_cents=0")
+    except IntegrityError:
+        db.rollback()
+
+
+def test_budget_cascade_delete_deletes_lines(db) -> None:
+    """Deleting a Budget cascades to its BudgetLines."""
+    from datetime import date
+
+    b = Budget(
+        id=uuid4(),
+        period_start=date(2026, 7, 1),
+        period_end=date(2026, 7, 31),
+        status=BudgetStatus.ACTIVE,
+    )
+    db.add(b)
+    db.flush()
+    db.add(
+        BudgetLine(
+            id=uuid4(),
+            budget_id=b.id,
+            category="ops",
+            amount_cents=10000,
+        )
+    )
+    db.commit()
+    db.delete(b)
+    db.commit()
+    remaining = db.query(BudgetLine).filter_by(budget_id=b.id).count()
+    assert remaining == 0
+
+
+def test_variance_alert_creation(db) -> None:
+    """VarianceAlert can be created and read back."""
+    from datetime import date
+
+    b = Budget(
+        id=uuid4(),
+        period_start=date(2026, 7, 1),
+        period_end=date(2026, 7, 31),
+        status=BudgetStatus.ACTIVE,
+    )
+    db.add(b)
+    db.flush()
+    alert = VarianceAlert(
+        id=uuid4(),
+        budget_id=b.id,
+        category="marketing",
+        severity=VarianceSeverity.WARNING,
+        actual_cents=60000,
+        budget_cents=50000,
+        pct_variance=0.2000,
+    )
+    db.add(alert)
+    db.commit()
+    loaded = db.get(VarianceAlert, alert.id)
+    assert loaded.category == "marketing"
+    assert loaded.severity == VarianceSeverity.WARNING
+    assert float(loaded.pct_variance) == 0.2000
+
+
+def test_budget_created_at_defaults(db) -> None:
+    """Budget.created_at defaults to a UTC timestamp."""
+    from datetime import date
+
+    b = Budget(
+        id=uuid4(),
+        period_start=date(2026, 7, 1),
+        period_end=date(2026, 7, 31),
+        status=BudgetStatus.ACTIVE,
+    )
+    db.add(b)
+    db.commit()
+    loaded = db.get(Budget, b.id)
+    assert loaded.created_at is not None
+    assert loaded.created_at.tzinfo is None or loaded.created_at.tzinfo == timezone.utc

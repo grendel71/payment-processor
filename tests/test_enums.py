@@ -1,7 +1,13 @@
 """Tests for domain enums."""
 import pytest
 
-from app.models.enums import PaymentStatus, LedgerEntryType, AuditEventType
+from app.models.enums import (
+    AuditEventType,
+    BudgetStatus,
+    LedgerEntryType,
+    PaymentStatus,
+    VarianceSeverity,
+)
 
 
 def test_payment_status_values() -> None:
@@ -23,10 +29,29 @@ def test_audit_event_type_values() -> None:
     assert AuditEventType.SETTLEMENT_FAILED == "settlement_failed"
 
 
+def test_budget_status_values() -> None:
+    assert BudgetStatus.ACTIVE == "active"
+    assert BudgetStatus.FINALIZED == "finalized"
+    assert set(e.value for e in BudgetStatus) == {"active", "finalized"}
+
+
+def test_variance_severity_values() -> None:
+    assert VarianceSeverity.INFO == "info"
+    assert VarianceSeverity.WARNING == "warning"
+    assert VarianceSeverity.CRITICAL == "critical"
+    assert set(e.value for e in VarianceSeverity) == {"info", "warning", "critical"}
+
+
 def test_enums_are_string_enum() -> None:
     from enum import Enum
 
-    for enum_cls in (PaymentStatus, LedgerEntryType, AuditEventType):
+    for enum_cls in (
+        PaymentStatus,
+        LedgerEntryType,
+        AuditEventType,
+        BudgetStatus,
+        VarianceSeverity,
+    ):
         assert issubclass(enum_cls, str)
         assert issubclass(enum_cls, Enum)
 

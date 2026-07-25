@@ -28,6 +28,9 @@ def test_alembic_upgrade_head_creates_all_tables(engine) -> None:
         "audit_events",
         "settlements",
         "settlement_payments",
+        "budgets",
+        "budget_lines",
+        "variance_alerts",
     }.issubset(tables)
 
 
@@ -68,4 +71,12 @@ def test_alembic_creates_indexes(engine) -> None:
     assert any(
         "payment_id" in (i["column_names"] if i.get("column_names") else [])
         for i in inspector.get_indexes("audit_events")
+    )
+    assert any(
+        "budget_id" in (i["column_names"] if i.get("column_names") else [])
+        for i in inspector.get_indexes("budget_lines")
+    )
+    assert any(
+        "budget_id" in (i["column_names"] if i.get("column_names") else [])
+        for i in inspector.get_indexes("variance_alerts")
     )

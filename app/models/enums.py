@@ -30,3 +30,14 @@ class AuditEventType(str, Enum):
     SETTLEMENT_INITIATED = "settlement_initiated"
     SETTLEMENT_SUCCEEDED = "settlement_succeeded"
     SETTLEMENT_FAILED = "settlement_failed"
+
+
+class BudgetStatus(str, Enum):
+    ACTIVE = "active"
+    FINALIZED = "finalized"
+
+
+class VarianceSeverity(str, Enum):
+    INFO = "info"
+    WARNING = "warning"
+    CRITICAL = "critical"

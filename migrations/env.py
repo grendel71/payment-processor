@@ -13,7 +13,16 @@ from alembic import context
 from app.db import Base, _build_dsn
 
 # Import every model module so Base.metadata sees all tables.
-from app.models import audit_event, ledger_entry, payment, settlement  # noqa: F401
+from app.models import (  # noqa: F401
+    account,
+    audit_event,
+    budget,
+    ledger_entry,
+    payment,
+    settlement,
+    transaction,
+    variance_alert,
+)
 
 
 config = context.config
