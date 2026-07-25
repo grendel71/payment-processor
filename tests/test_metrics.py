@@ -22,3 +22,17 @@ def test_metrics_contains_payments_created_counter():
     client = TestClient(app)
     response = client.get("/metrics")
     assert "payments_created_total" in response.text
+
+
+def test_payments_counters_exported_before_any_payment(client):
+    """Labeled counters must be visible at 0 on a fresh scrape.
+
+    Guards against the labeled-counter pitfall: children only export
+    after .labels() is called, so we pre-register them at import.
+    """
+    resp = client.get("/metrics")
+    assert resp.status_code == 200
+    text = resp.text
+    assert 'payments_created_total{status="pending"}' in text
+    assert 'payments_settled_total{outcome="succeeded"}' in text
+    assert 'payments_settled_total{outcome="idempotent_replay"}' in text

@@ -41,6 +41,13 @@ payments_settled_total = PromCounter(
     ["outcome"],
 )
 
+# Pre-register label children so a fresh process exports them at 0.
+# Labeled counters emit nothing until .labels() is first called, which
+# breaks dashboards/alerts that expect the series to exist.
+payments_created_total.labels(status="pending")
+payments_settled_total.labels(outcome="succeeded")
+payments_settled_total.labels(outcome="idempotent_replay")
+
 
 class PaymentService:
     def __init__(self, session: Session) -> None:
