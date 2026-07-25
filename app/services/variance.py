@@ -48,7 +48,13 @@ class VarianceResult:
 
 
 class VarianceService:
-    """Calculate budget-actual variance per category with threshold flagging.
+    """Calculate budget-vs-actual variance per category and persist alerts.
+
+    Combines calculation with persistence (writes a VarianceAlert row for
+    each flagged category), consistent with how PaymentService and
+    BudgetService also combine validation/calculation with persistence in
+    this codebase. Does not commit; the caller owns the transaction
+    boundary.
 
     Usage::
 

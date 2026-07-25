@@ -15,6 +15,7 @@ from sqlalchemy import (
     ForeignKey,
     Integer,
     String,
+    UniqueConstraint,
 )
 from sqlalchemy import Uuid as SA_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -63,6 +64,10 @@ class BudgetLine(Base):
     __tablename__ = "budget_lines"
     __table_args__ = (
         CheckConstraint("amount_cents > 0", name="ck_budget_lines_amount_positive"),
+        UniqueConstraint(
+            "budget_id", "category",
+            name="uq_budget_lines_budget_category",
+        ),
     )
 
     id: Mapped[UUID] = mapped_column(SA_UUID(as_uuid=True), primary_key=True)

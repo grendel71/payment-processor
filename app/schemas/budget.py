@@ -36,6 +36,13 @@ class BudgetCreate(BaseModel):
             raise ValueError("lines must contain at least one budget line")
         return self
 
+    @model_validator(mode="after")
+    def _no_duplicate_categories(self) -> "BudgetCreate":
+        categories = [line.category for line in self.lines]
+        if len(categories) != len(set(categories)):
+            raise ValueError("budget lines must have unique categories")
+        return self
+
 
 class BudgetLineResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)

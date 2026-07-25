@@ -99,6 +99,19 @@ def test_create_budget_empty_lines_returns_422(client):
     assert r.status_code == 422
 
 
+def test_create_budget_duplicate_categories_returns_422(client):
+    """Two lines with the same category returns 422 Validation Error."""
+    r = _create(
+        client,
+        "k-dup-cat",
+        lines=[
+            {"category": "payroll", "amount_cents": 100000},
+            {"category": "payroll", "amount_cents": 50000},
+        ],
+    )
+    assert r.status_code == 422
+
+
 # ---------------------------------------------------------------------------
 # POST /budgets  —  409 duplicate period
 # ---------------------------------------------------------------------------
