@@ -243,7 +243,7 @@ def test_uuid_column_pg_uuid(engine) -> None:
 
 def test_budget_columns(engine) -> None:
     cols = {c["name"] for c in inspect(engine).get_columns("budgets")}
-    assert {"id", "period_start", "period_end", "status", "created_at"}.issubset(cols)
+    assert {"id", "period_start", "period_end", "idempotency_key", "status", "created_at"}.issubset(cols)
 
 
 def test_budget_line_columns_and_fk(engine) -> None:
@@ -326,6 +326,7 @@ def test_budget_and_lines_relationship(db) -> None:
 
     b = Budget(
         id=uuid4(),
+        idempotency_key="test-rel-1",
         period_start=date(2026, 7, 1),
         period_end=date(2026, 7, 31),
         status=BudgetStatus.ACTIVE,
@@ -353,6 +354,7 @@ def test_budget_line_amount_positive_enforced(db) -> None:
 
     b = Budget(
         id=uuid4(),
+        idempotency_key="test-chk-1",
         period_start=date(2026, 7, 1),
         period_end=date(2026, 7, 31),
         status=BudgetStatus.ACTIVE,
@@ -380,6 +382,7 @@ def test_budget_cascade_delete_deletes_lines(db) -> None:
 
     b = Budget(
         id=uuid4(),
+        idempotency_key="test-cascade-1",
         period_start=date(2026, 7, 1),
         period_end=date(2026, 7, 31),
         status=BudgetStatus.ACTIVE,
@@ -407,6 +410,7 @@ def test_variance_alert_creation(db) -> None:
 
     b = Budget(
         id=uuid4(),
+        idempotency_key="test-alert-1",
         period_start=date(2026, 7, 1),
         period_end=date(2026, 7, 31),
         status=BudgetStatus.ACTIVE,
@@ -436,6 +440,7 @@ def test_budget_created_at_defaults(db) -> None:
 
     b = Budget(
         id=uuid4(),
+        idempotency_key="test-created-at-1",
         period_start=date(2026, 7, 1),
         period_end=date(2026, 7, 31),
         status=BudgetStatus.ACTIVE,

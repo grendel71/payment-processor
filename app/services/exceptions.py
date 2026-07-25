@@ -57,3 +57,27 @@ class ConcurrencyError(PaymentServiceError):
             f"concurrent modification of payment {payment_id}; retry"
         )
         self.payment_id = payment_id
+
+
+class BudgetNotFoundError(Exception):
+    def __init__(self, budget_id: UUID) -> None:
+        super().__init__(f"budget {budget_id} not found")
+        self.budget_id = budget_id
+
+
+class BudgetPeriodInvalidError(PaymentServiceError):
+    def __init__(self, period_start: str, period_end: str) -> None:
+        super().__init__(
+            f"period_end ({period_end}) must not be before period_start ({period_start})"
+        )
+        self.period_start = period_start
+        self.period_end = period_end
+
+
+class DuplicateBudgetError(PaymentServiceError):
+    def __init__(self, period_start: str, period_end: str) -> None:
+        super().__init__(
+            f"budget already exists for period {period_start} to {period_end}"
+        )
+        self.period_start = period_start
+        self.period_end = period_end

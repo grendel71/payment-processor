@@ -33,6 +33,9 @@ class Budget(Base):
     id: Mapped[UUID] = mapped_column(SA_UUID(as_uuid=True), primary_key=True)
     period_start: Mapped[date] = mapped_column(Date, nullable=False)
     period_end: Mapped[date] = mapped_column(Date, nullable=False)
+    idempotency_key: Mapped[str] = mapped_column(
+        String(64), nullable=False, unique=True
+    )
     status: Mapped[BudgetStatus] = mapped_column(
         SAEnum(
             BudgetStatus,

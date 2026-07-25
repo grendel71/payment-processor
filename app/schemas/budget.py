@@ -1,0 +1,53 @@
+"""Pydantic schemas for budget request/response."""
+from datetime import date, datetime
+from typing import Annotated
+from uuid import UUID
+
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    model_validator,
+)
+
+
+def _amount_positive(v: int) -> int:
+    if v <= 0:
+        raise ValueError("amount_cents must be positive")
+    return v
+
+
+class BudgetLineCreate(BaseModel):
+    category: str = Field(min_length=1, max_length=64)
+    amount_cents: Annotated[int, AfterValidator(_amount_positive)] = Field(
+        ..., description="Budgeted amount in integer cents (must be > 0)"
+    )
+
+
+class BudgetCreate(BaseModel):
+    period_start: date
+    period_end: date
+    lines: list[BudgetLineCreate]
+
+    @model_validator(mode="after")
+    def _lines_non_empty(self) -> "BudgetCreate":
+        if len(self.lines) == 0:
+            raise ValueError("lines must contain at least one budget line")
+        return self
+
+
+class BudgetLineResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    category: str
+    amount_cents: int
+
+
+class BudgetResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: UUID
+    period_start: date
+    period_end: date
+    status: str
+    created_at: datetime
+    lines: list[BudgetLineResponse] = Field(validation_alias="budget_lines")

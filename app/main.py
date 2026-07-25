@@ -5,12 +5,16 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from prometheus_fastapi_instrumentator import Instrumentator
 
+from app.api.budgets import router as budgets_router
 from app.api.health import router as health_router
 from app.api.payments import router as payments_router
 from app.api.transactions import router as transactions_router
 from app.logging import configure_logging, RequestIDMiddleware
 from app.services.exceptions import (
     AccountNotFoundError,
+    BudgetNotFoundError,
+    BudgetPeriodInvalidError,
+    DuplicateBudgetError,
     IdempotencyConflictError,
     InvalidStateTransitionError,
     PaymentNotFoundError,
@@ -37,6 +41,7 @@ def create_app() -> FastAPI:
     app.include_router(health_router)
     app.include_router(payments_router)
     app.include_router(transactions_router)
+    app.include_router(budgets_router)
     Instrumentator().instrument(app).expose(app, endpoint="/metrics")
 
     @app.exception_handler(PaymentNotFoundError)
@@ -60,6 +65,18 @@ def create_app() -> FastAPI:
     @app.exception_handler(AccountNotFoundError)
     async def _account_not_found(_: Request, exc: AccountNotFoundError) -> JSONResponse:
         return JSONResponse(status_code=404, content={"detail": str(exc)})
+
+    @app.exception_handler(BudgetNotFoundError)
+    async def _budget_not_found(_: Request, exc: BudgetNotFoundError) -> JSONResponse:
+        return JSONResponse(status_code=404, content={"detail": str(exc)})
+
+    @app.exception_handler(BudgetPeriodInvalidError)
+    async def _budget_period_invalid(_: Request, exc: BudgetPeriodInvalidError) -> JSONResponse:
+        return JSONResponse(status_code=400, content={"detail": str(exc)})
+
+    @app.exception_handler(DuplicateBudgetError)
+    async def _duplicate_budget(_: Request, exc: DuplicateBudgetError) -> JSONResponse:
+        return JSONResponse(status_code=409, content={"detail": str(exc)})
 
     return app
 
