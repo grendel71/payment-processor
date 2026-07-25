@@ -43,6 +43,12 @@ def _build_dsn() -> str:
 engine = create_engine(
     _build_dsn(),
     pool_pre_ping=True,
+    pool_size=int(os.getenv("DB_POOL_SIZE", "5")),
+    max_overflow=int(os.getenv("DB_MAX_OVERFLOW", "10")),
+    pool_timeout=int(os.getenv("DB_POOL_TIMEOUT", "5")),
+    connect_args={
+        "connect_timeout": int(os.getenv("DB_CONNECT_TIMEOUT", "3")),
+    },
     future=True,
 )
 

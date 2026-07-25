@@ -40,6 +40,28 @@ def test_readyz_unavailable_when_database_query_fails(client, monkeypatch) -> No
     assert r.json() == {"status": "not_ready"}
 
 
+def test_readyz_logs_failure_reason(client, monkeypatch, caplog):
+    """A readyz failure must log the underlying exception for diagnosis."""
+    import logging
+    from app import db as db_module
+
+    class _BrokenEngine:
+        def connect(self):
+            raise RuntimeError("simulated pool exhaustion")
+
+    monkeypatch.setattr(db_module, "engine", _BrokenEngine())
+
+    # Re-enable logger; alembic's disable_existing_loggers=True (in conftest)
+    # disables loggers created during module import before fixture setup runs.
+    logging.getLogger("app.api.health").disabled = False
+
+    with caplog.at_level(logging.WARNING):
+        resp = client.get("/readyz")
+
+    assert resp.status_code == 503
+    assert any("simulated pool exhaustion" in r.message for r in caplog.records)
+
+
 def test_openapi_lists_only_expected_routes(client) -> None:
     r = client.get("/openapi.json")
     assert r.status_code == 200
