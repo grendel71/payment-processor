@@ -2,6 +2,7 @@
 from typing import Any
 from uuid import UUID, uuid4
 
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.models.audit_event import AuditEvent
@@ -51,3 +52,23 @@ class AuditEventRepository:
         self._session.add(event)
         self._session.flush()
         return event
+
+    def find_by_event_type_and_payload_key(
+        self,
+        event_type: str,
+        payload_key: str,
+        payload_value: str,
+    ) -> list[AuditEvent]:
+        """Return audit events matching event_type where payload[key] == value.
+
+        Uses PostgreSQL ``->>`` operator via SQLAlchemy's
+        ``func.jsonb_extract_path_text``.
+        """
+        return (
+            self._session.query(AuditEvent)
+            .filter(
+                AuditEvent.event_type == AuditEventType(event_type),
+                func.jsonb_extract_path_text(AuditEvent.payload, payload_key) == payload_value,
+            )
+            .all()
+        )

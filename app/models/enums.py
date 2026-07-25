@@ -32,6 +32,7 @@ class AuditEventType(str, Enum):
     SETTLEMENT_FAILED = "settlement_failed"
     TRANSACTION_CREATED = "transaction_created"
     BUDGET_CREATED = "budget_created"
+    VARIANCE_ANALYSIS = "variance_analysis"
 
 
 class BudgetStatus(str, Enum):

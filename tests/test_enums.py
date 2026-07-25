@@ -29,6 +29,7 @@ def test_audit_event_type_values() -> None:
     assert AuditEventType.SETTLEMENT_FAILED == "settlement_failed"
     assert AuditEventType.TRANSACTION_CREATED == "transaction_created"
     assert AuditEventType.BUDGET_CREATED == "budget_created"
+    assert AuditEventType.VARIANCE_ANALYSIS == "variance_analysis"
     assert set(e.value for e in AuditEventType) == {
         "payment_created",
         "settlement_initiated",
@@ -36,6 +37,7 @@ def test_audit_event_type_values() -> None:
         "settlement_failed",
         "transaction_created",
         "budget_created",
+        "variance_analysis",
     }
 
 

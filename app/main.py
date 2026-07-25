@@ -9,6 +9,7 @@ from app.api.budgets import router as budgets_router
 from app.api.health import router as health_router
 from app.api.payments import router as payments_router
 from app.api.transactions import router as transactions_router
+from app.api.variance import router as variance_router
 from app.logging import configure_logging, RequestIDMiddleware
 from app.services.exceptions import (
     AccountNotFoundError,
@@ -42,6 +43,7 @@ def create_app() -> FastAPI:
     app.include_router(payments_router)
     app.include_router(transactions_router)
     app.include_router(budgets_router)
+    app.include_router(variance_router)
     Instrumentator().instrument(app).expose(app, endpoint="/metrics")
 
     @app.exception_handler(PaymentNotFoundError)
