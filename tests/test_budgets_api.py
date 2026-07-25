@@ -267,3 +267,230 @@ def test_budget_creation_writes_correct_audit_event_type(client):
         f"expected 'budget_created', got {row.event_type!r}"
     )
     assert row.entity_type == "budget"
+
+
+# ---------------------------------------------------------------------------
+# GET /budgets/{id}/variance  —  variance report endpoint
+# ---------------------------------------------------------------------------
+ACCOUNT_ID = "550e8400-e29b-41d4-a716-446655440001"
+
+
+@pytest.fixture(autouse=True)
+def seed_account_for_variance(engine, truncate_tables):
+    """Re-seed the default account after table truncation so transaction
+    inserts don't fail on the FK constraint."""
+    from sqlalchemy import text
+
+    with engine.connect() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO accounts (id, name, type) VALUES "
+                "(:id, :name, :type) "
+                "ON CONFLICT (id) DO NOTHING"
+            ),
+            {"id": ACCOUNT_ID, "name": "Main Operating Account", "type": "checking"},
+        )
+        conn.commit()
+    yield
+
+
+def _seed_transactions(engine, txn_records: list[dict]):
+    """Insert raw transaction rows via the test engine.
+
+    ``txn_records`` is a list of dicts with keys matching the INSERT below.
+    Defaults for most columns are provided; callers only need to specify
+    the fields they care about (typically category, amount, posted_at).
+    """
+    from datetime import datetime, timezone
+    from uuid import uuid4
+    from sqlalchemy import text
+
+    with engine.connect() as conn:
+        for rec in txn_records:
+            rec.setdefault("id", str(uuid4()))
+            rec.setdefault("account_id", ACCOUNT_ID)
+            rec.setdefault("idempotency_key", f"seed-{uuid4().hex[:8]}")
+            rec.setdefault("source", "manual")
+            rec.setdefault("external_id", f"ext-{uuid4().hex[:8]}")
+            rec.setdefault("amount", 0)
+            rec.setdefault("currency", "USD")
+            rec.setdefault("category", "uncategorised")
+            rec.setdefault("description", "variance test seed")
+            rec.setdefault("status", "pending")
+            rec.setdefault("posted_at", "2026-07-15 00:00:00")
+            rec.setdefault(
+                "created_at",
+                datetime.now(timezone.utc).replace(tzinfo=None).isoformat(),
+            )
+            conn.execute(
+                text(
+                    "INSERT INTO transactions "
+                    "(id, account_id, idempotency_key, source, external_id, "
+                    " amount, currency, category, description, status, "
+                    " posted_at, created_at) "
+                    "VALUES "
+                    "(:id, :account_id, :idempotency_key, :source, :external_id, "
+                    " :amount, :currency, :category, :description, :status, "
+                    " :posted_at, :created_at)"
+                ),
+                rec,
+            )
+        conn.commit()
+
+
+def test_variance_404_unknown_budget(client):
+    """Non-existent budget id returns 404."""
+    r = client.get(f"/budgets/{uuid4()}/variance")
+    assert r.status_code == 404
+
+
+def test_variance_two_flagged_categories(client, engine):
+    """Budget with 2 overspent categories: both flagged with correct severity.
+
+    Payroll:  budget=135000000, actual=155250000 → pct=0.15 → WARNING, flagged
+    Marketing: budget=15000000, actual=19500000 → pct=0.30 → CRITICAL, flagged
+    Software: budget=8000000, actual=8000000 → pct=0.00 → not flagged, severity=null
+    """
+    # 1. Create budget
+    r = _create(client, "k-var-2flag")
+    assert r.status_code == 201
+    budget_id = r.json()["id"]
+
+    # 2. Seed transactions that overspend two categories
+    _seed_transactions(
+        engine,
+        [
+            {
+                "idempotency_key": "seed-payroll-1",
+                "category": "payroll",
+                "amount": -155250000,  # outflow, pct_variance=0.15
+                "posted_at": "2026-07-15 00:00:00",
+            },
+            {
+                "idempotency_key": "seed-marketing-1",
+                "category": "marketing",
+                "amount": -19500000,  # outflow, pct_variance=0.30
+                "posted_at": "2026-08-01 00:00:00",
+            },
+            {
+                "idempotency_key": "seed-software-1",
+                "category": "software",
+                "amount": -8000000,  # outflow, exactly at budget
+                "posted_at": "2026-09-01 00:00:00",
+            },
+        ],
+    )
+
+    # 3. Call variance endpoint
+    r = client.get(f"/budgets/{budget_id}/variance")
+    assert r.status_code == 200
+    body = r.json()
+
+    # 4. Verify top-level shape
+    assert body["budget_id"] == budget_id
+    assert isinstance(body["categories"], list)
+    assert len(body["categories"]) == 3
+
+    # Index by category for easy assertion
+    cats = {c["category"]: c for c in body["categories"]}
+
+    # 5. Payroll: flagged, WARNING
+    p = cats["payroll"]
+    assert p["flagged"] is True
+    assert p["severity"] == "warning"
+    assert p["budget_cents"] == 135000000
+    assert p["actual_cents"] == 155250000
+    # Use pytest.approx for float comparison of pct_variance
+    assert p["pct_variance"] == pytest.approx(0.15, abs=0.001)
+
+    # 6. Marketing: flagged, CRITICAL
+    m = cats["marketing"]
+    assert m["flagged"] is True
+    assert m["severity"] == "critical"
+    assert m["budget_cents"] == 15000000
+    assert m["actual_cents"] == 19500000
+    assert m["pct_variance"] == pytest.approx(0.30, abs=0.001)
+
+    # 7. Software: NOT flagged, severity is null
+    s = cats["software"]
+    assert s["flagged"] is False
+    assert s["severity"] is None
+    assert s["budget_cents"] == 8000000
+    assert s["actual_cents"] == 8000000
+    assert s["pct_variance"] == pytest.approx(0.0, abs=0.001)
+
+
+def test_variance_category_within_threshold(client, engine):
+    """Category at exactly budget (0% variance) is not flagged."""
+    r = _create(client, "k-var-threshold")
+    assert r.status_code == 201
+    budget_id = r.json()["id"]
+
+    # Seed exactly-at-budget transactions for all 3 categories
+    _seed_transactions(
+        engine,
+        [
+            {
+                "idempotency_key": "thresh-payroll",
+                "category": "payroll",
+                "amount": -135000000,
+                "posted_at": "2026-07-15 00:00:00",
+            },
+            {
+                "idempotency_key": "thresh-marketing",
+                "category": "marketing",
+                "amount": -15000000,
+                "posted_at": "2026-07-15 00:00:00",
+            },
+            {
+                "idempotency_key": "thresh-software",
+                "category": "software",
+                "amount": -8000000,
+                "posted_at": "2026-07-15 00:00:00",
+            },
+        ],
+    )
+
+    r = client.get(f"/budgets/{budget_id}/variance")
+    assert r.status_code == 200
+    body = r.json()
+    assert len(body["categories"]) == 3
+
+    for cat in body["categories"]:
+        assert cat["flagged"] is False, f"{cat['category']} should not be flagged"
+        assert cat["severity"] is None, f"{cat['category']} severity should be null"
+        assert cat["pct_variance"] == pytest.approx(0.0, abs=0.001)
+
+
+def test_variance_response_shape_matches_spec(client, engine):
+    """Every category entry has all 6 required fields with correct types."""
+    r = _create(client, "k-var-shape")
+    assert r.status_code == 201
+    budget_id = r.json()["id"]
+
+    _seed_transactions(
+        engine,
+        [
+            {
+                "idempotency_key": "shape-payroll",
+                "category": "payroll",
+                "amount": -155250000,
+                "posted_at": "2026-07-15 00:00:00",
+            },
+        ],
+    )
+
+    r = client.get(f"/budgets/{budget_id}/variance")
+    assert r.status_code == 200
+    body = r.json()
+
+    assert isinstance(body["budget_id"], str)
+    for cat in body["categories"]:
+        required_keys = {"category", "budget_cents", "actual_cents", "pct_variance", "severity", "flagged"}
+        assert required_keys <= set(cat.keys()), f"Missing keys in {cat['category']}"
+        assert isinstance(cat["category"], str)
+        assert isinstance(cat["budget_cents"], int)
+        assert isinstance(cat["actual_cents"], int)
+        assert isinstance(cat["pct_variance"], (int, float))
+        assert isinstance(cat["flagged"], bool)
+        # severity can be None or a string

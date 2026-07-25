@@ -11,6 +11,8 @@ from pydantic import (
     model_validator,
 )
 
+from app.models.enums import VarianceSeverity
+
 
 def _amount_positive(v: int) -> int:
     if v <= 0:
@@ -58,3 +60,19 @@ class BudgetResponse(BaseModel):
     status: str
     created_at: datetime
     lines: list[BudgetLineResponse] = Field(validation_alias="budget_lines")
+
+
+class VarianceCategoryResponse(BaseModel):
+    """Single category's budget-vs-actual variance."""
+    category: str
+    budget_cents: int
+    actual_cents: int
+    pct_variance: float
+    severity: VarianceSeverity | None = None
+    flagged: bool
+
+
+class VarianceReportResponse(BaseModel):
+    """Full variance report for a budget."""
+    budget_id: UUID
+    categories: list[VarianceCategoryResponse]

@@ -9,8 +9,14 @@ from fastapi import APIRouter, Depends, Response, status
 from sqlalchemy.orm import Session
 
 from app.api.deps import DbDep, IdempotencyKeyDep
-from app.schemas.budget import BudgetCreate, BudgetResponse
+from app.schemas.budget import (
+    BudgetCreate,
+    BudgetResponse,
+    VarianceCategoryResponse,
+    VarianceReportResponse,
+)
 from app.services.budget import BudgetService
+from app.services.variance import VarianceService
 
 router = APIRouter(prefix="/budgets", tags=["budgets"])
 
@@ -41,3 +47,32 @@ def create_budget(
 def get_budget(budget_id: UUID, db: Session = DbDep) -> BudgetResponse:
     budget = BudgetService(db).get_budget(budget_id)
     return BudgetResponse.model_validate(budget)
+
+
+@router.get("/{budget_id}/variance", response_model=VarianceReportResponse)
+def get_budget_variance(
+    budget_id: UUID,
+    db: Session = DbDep,
+) -> VarianceReportResponse:
+    """Compute budget-vs-actual variance for each category.
+
+    Writes a ``VarianceAlert`` row for every flagged category (side-effect
+    that the caller must survive, but the endpoint remains read-only from
+    the consumer's perspective).  The caller commits after the service call.
+    """
+    results = VarianceService(db).calculate_variance(budget_id)
+    db.commit()
+    return VarianceReportResponse(
+        budget_id=budget_id,
+        categories=[
+            VarianceCategoryResponse(
+                category=r.category,
+                budget_cents=r.budget_cents,
+                actual_cents=r.actual_cents,
+                pct_variance=float(r.pct_variance),
+                severity=r.severity,
+                flagged=r.flagged,
+            )
+            for r in results
+        ],
+    )
