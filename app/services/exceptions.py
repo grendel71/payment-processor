@@ -5,8 +5,22 @@ Mapped to HTTP statuses by the API layer:
   IdempotencyConflictError      -> 409
   InvalidStateTransitionError   -> 409
   ConcurrencyError              -> 409
+  TransactionNotFoundError      -> 404
+  AccountNotFoundError          -> 404
 """
 from uuid import UUID
+
+
+class TransactionNotFoundError(Exception):
+    def __init__(self, transaction_id: UUID) -> None:
+        super().__init__(f"transaction {transaction_id} not found")
+        self.transaction_id = transaction_id
+
+
+class AccountNotFoundError(Exception):
+    def __init__(self, account_id: UUID) -> None:
+        super().__init__(f"account {account_id} not found")
+        self.account_id = account_id
 
 
 class PaymentServiceError(Exception):

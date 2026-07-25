@@ -36,3 +36,18 @@ class AuditEventRepository:
             .order_by(AuditEvent.created_at)
             .all()
         )
+
+    def create_generic(
+        self, *, entity_type: str, entity_id: UUID, event_type: str, payload: dict[str, Any],
+    ) -> AuditEvent:
+        event = AuditEvent(
+            id=uuid4(),
+            entity_type=entity_type,
+            entity_id=entity_id,
+            payment_id=None,
+            event_type=AuditEventType.PAYMENT_CREATED,  # reuse existing enum for now
+            payload=payload,
+        )
+        self._session.add(event)
+        self._session.flush()
+        return event

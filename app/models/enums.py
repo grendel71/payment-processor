@@ -2,6 +2,18 @@
 from enum import Enum
 
 
+class TransactionSource(str, Enum):
+    PAYMENTS_API = "payments-api"
+    PLAID = "plaid"
+    MANUAL = "manual"
+
+
+class TransactionStatus(str, Enum):
+    PENDING = "pending"
+    RECONCILED = "reconciled"
+    UNMATCHED = "unmatched"
+
+
 class PaymentStatus(str, Enum):
     PENDING = "pending"
     SETTLED = "settled"

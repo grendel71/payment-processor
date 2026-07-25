@@ -7,11 +7,14 @@ from prometheus_fastapi_instrumentator import Instrumentator
 
 from app.api.health import router as health_router
 from app.api.payments import router as payments_router
+from app.api.transactions import router as transactions_router
 from app.logging import configure_logging, RequestIDMiddleware
 from app.services.exceptions import (
+    AccountNotFoundError,
     IdempotencyConflictError,
     InvalidStateTransitionError,
     PaymentNotFoundError,
+    TransactionNotFoundError,
 )
 
 
@@ -33,6 +36,7 @@ def create_app() -> FastAPI:
     app.add_middleware(RequestIDMiddleware)
     app.include_router(health_router)
     app.include_router(payments_router)
+    app.include_router(transactions_router)
     Instrumentator().instrument(app).expose(app, endpoint="/metrics")
 
     @app.exception_handler(PaymentNotFoundError)
@@ -48,6 +52,14 @@ def create_app() -> FastAPI:
         _: Request, exc: InvalidStateTransitionError
     ) -> JSONResponse:
         return JSONResponse(status_code=409, content={"detail": str(exc)})
+
+    @app.exception_handler(TransactionNotFoundError)
+    async def _transaction_not_found(_: Request, exc: TransactionNotFoundError) -> JSONResponse:
+        return JSONResponse(status_code=404, content={"detail": str(exc)})
+
+    @app.exception_handler(AccountNotFoundError)
+    async def _account_not_found(_: Request, exc: AccountNotFoundError) -> JSONResponse:
+        return JSONResponse(status_code=404, content={"detail": str(exc)})
 
     return app
 

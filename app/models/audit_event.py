@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Enum as SAEnum, ForeignKey
+from sqlalchemy import Enum as SAEnum, ForeignKey, String
 from sqlalchemy import Uuid as SA_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.types import JSON
@@ -20,12 +20,14 @@ class AuditEvent(Base):
     __tablename__ = "audit_events"
 
     id: Mapped[UUID] = mapped_column(SA_UUID(as_uuid=True), primary_key=True)
-    payment_id: Mapped[UUID] = mapped_column(
+    payment_id: Mapped[UUID | None] = mapped_column(
         SA_UUID(as_uuid=True),
         ForeignKey("payments.id", ondelete="RESTRICT"),
-        nullable=False,
+        nullable=True,
         index=True,
     )
+    entity_type: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    entity_id: Mapped[UUID | None] = mapped_column(SA_UUID(as_uuid=True), nullable=True)
     event_type: Mapped[AuditEventType] = mapped_column(
         SAEnum(
             AuditEventType,
