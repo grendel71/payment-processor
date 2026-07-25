@@ -12,6 +12,8 @@ def test_payment_status_values() -> None:
 
 def test_ledger_entry_type_values() -> None:
     assert LedgerEntryType.DEBIT == "debit"
+    assert LedgerEntryType.CREDIT == "credit"
+    assert set(e.value for e in LedgerEntryType) == {"debit", "credit"}
 
 
 def test_audit_event_type_values() -> None:

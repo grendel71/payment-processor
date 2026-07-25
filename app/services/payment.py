@@ -126,9 +126,16 @@ class PaymentService:
         except StaleVersionError as e:
             raise ConcurrencyError(e.payment_id) from e
 
+        # Double-entry pairing: settlement debits the merchant receivable
+        # and credits cash-in-transit for the same amount.
         self._ledger.create(
             payment_id=payment.id,
             entry_type=LedgerEntryType.DEBIT,
+            amount=payment.amount,
+        )
+        self._ledger.create(
+            payment_id=payment.id,
+            entry_type=LedgerEntryType.CREDIT,
             amount=payment.amount,
         )
         self._audit.create(

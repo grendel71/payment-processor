@@ -10,6 +10,7 @@ class PaymentStatus(str, Enum):
 
 class LedgerEntryType(str, Enum):
     DEBIT = "debit"
+    CREDIT = "credit"
 
 
 class AuditEventType(str, Enum):

@@ -95,9 +95,16 @@ def test_settle_pending_200(client) -> None:
     body = r.json()
     assert body["status"] == "settled"
     assert body["version"] == 2
-    assert len(body["ledger_entries"]) == 1
-    assert body["ledger_entries"][0]["entry_type"] == "debit"
-    assert body["ledger_entries"][0]["amount"] == 1000
+    assert len(body["ledger_entries"]) == 2
+    entry_types = [e["entry_type"] for e in body["ledger_entries"]]
+    assert "debit" in entry_types
+    assert "credit" in entry_types
+    debits = [e for e in body["ledger_entries"] if e["entry_type"] == "debit"]
+    credits = [e for e in body["ledger_entries"] if e["entry_type"] == "credit"]
+    assert len(debits) == 1
+    assert len(credits) == 1
+    assert debits[0]["amount"] == 1000
+    assert credits[0]["amount"] == 1000
     event_types = [e["event_type"] for e in body["audit_events"]]
     assert "settlement_succeeded" in event_types
 
@@ -109,8 +116,8 @@ def test_settle_idempotent_already_settled_200(client) -> None:
     assert first.status_code == 200
     second = client.post(f"/payments/{pid}/settle", headers=_headers("s2"))
     assert second.status_code == 200
-    # No duplicate ledger row.
-    assert len(second.json()["ledger_entries"]) == 1
+    # No duplicate ledger rows (still 2: 1 debit + 1 credit).
+    assert len(second.json()["ledger_entries"]) == 2
 
 
 def test_settle_unknown_payment_404(client) -> None:

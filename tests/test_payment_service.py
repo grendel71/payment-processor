@@ -98,9 +98,16 @@ def test_settle_pending_writes_ledger_and_audit(db, engine) -> None:
         assert settled.status == PaymentStatus.SETTLED
         assert settled.version == 2
     with SessionLocal() as s:
+        from app.models.enums import LedgerEntryType
+
         entries = LedgerEntryRepository(s).get_by_payment_id(p.id)
-        assert len(entries) == 1
-        assert entries[0].amount == 250
+        assert len(entries) == 2
+        debits = [e for e in entries if e.entry_type == LedgerEntryType.DEBIT]
+        credits = [e for e in entries if e.entry_type == LedgerEntryType.CREDIT]
+        assert len(debits) == 1
+        assert len(credits) == 1
+        assert debits[0].amount == 250
+        assert credits[0].amount == 250
         events = AuditEventRepository(s).get_by_payment_id(p.id)
         types = [e.event_type for e in events]
         assert AuditEventType.PAYMENT_CREATED in types
@@ -128,7 +135,7 @@ def test_settle_already_settled_is_idempotent_no_duplicate_ledger(db, engine) ->
         assert result.status == PaymentStatus.SETTLED
     with SessionLocal() as s:
         entries = LedgerEntryRepository(s).get_by_payment_id(p.id)
-        assert len(entries) == 1  # no duplicate ledger row
+        assert len(entries) == 2  # no duplicate ledger rows (1 debit + 1 credit)
 
 
 def test_settle_failed_payment_raises_invalid_transition(db, engine) -> None:
@@ -198,3 +205,32 @@ def test_failed_settlement_writes_failure_audit_and_marks_failed(db, engine) -> 
         assert p2 is not None
         assert p2.status == PaymentStatus.PENDING
         assert p2.version == 1
+
+
+def test_settle_writes_balanced_debit_credit_pair(db) -> None:
+    """Ledger pairing invariant: each settlement writes one DEBIT and one
+    CREDIT of equal amount, so per-payment debits always equal credits."""
+    from app.models.enums import LedgerEntryType
+    from app.models.ledger_entry import LedgerEntry
+
+    mid = uuid4()
+    svc = _svc(db)
+    payment, _ = svc.create_payment(
+        merchant_id=mid, idempotency_key="k-pairing", amount=2500
+    )
+    db.commit()
+
+    svc.settle_payment(payment.id)
+    db.commit()
+
+    entries = (
+        db.query(LedgerEntry)
+        .filter(LedgerEntry.payment_id == payment.id)
+        .all()
+    )
+    debits = [e for e in entries if e.entry_type == LedgerEntryType.DEBIT]
+    credits = [e for e in entries if e.entry_type == LedgerEntryType.CREDIT]
+
+    assert len(debits) == 1
+    assert len(credits) == 1
+    assert sum(e.amount for e in debits) == sum(e.amount for e in credits)
