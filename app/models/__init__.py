@@ -8,3 +8,4 @@ from app.models.settlement import Settlement, SettlementPayment  # noqa: F401
 from app.models.transaction import Transaction  # noqa: F401
 from app.models.variance_alert import VarianceAlert  # noqa: F401  # must precede Budget (Budget → VarianceAlert relationship)
 from app.models.budget import Budget, BudgetLine  # noqa: F401
+from app.models.forecast import Forecast  # noqa: F401

@@ -33,6 +33,7 @@ def test_alembic_upgrade_head_creates_all_tables(engine) -> None:
         "budgets",
         "budget_lines",
         "variance_alerts",
+        "forecasts",
     }.issubset(tables)
 
 

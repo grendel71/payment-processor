@@ -14,6 +14,7 @@ from app.models.enums import (
     PaymentStatus,
     VarianceSeverity,
 )
+from app.models.forecast import Forecast
 from app.models.ledger_entry import LedgerEntry
 from app.models.payment import Payment
 from app.models.variance_alert import VarianceAlert
@@ -33,6 +34,7 @@ def test_tables_created(engine) -> None:
         "budgets",
         "budget_lines",
         "variance_alerts",
+        "forecasts",
     }.issubset(tables)
 
 
@@ -489,3 +491,36 @@ def test_budget_created_at_defaults(db) -> None:
     loaded = db.get(Budget, b.id)
     assert loaded.created_at is not None
     assert loaded.created_at.tzinfo is None or loaded.created_at.tzinfo == timezone.utc
+
+
+# ---------------------------------------------------------------------
+# Forecast model tests (Day 5) — immutable projection record
+# ---------------------------------------------------------------------
+
+
+def test_forecast_columns(engine) -> None:
+    cols = list(inspect(engine).get_columns("forecasts"))
+    col_names = {c["name"] for c in cols}
+    assert {"id", "horizon_days", "projected_balance_cents", "assumptions", "created_at"}.issubset(col_names)
+    # Verify assumptions is JSONB type
+    assumptions_col = next(c for c in cols if c["name"] == "assumptions")
+    type_name = str(assumptions_col["type"]).upper()
+    assert "JSON" in type_name, f"expected JSON/JSONB, got {type_name}"
+
+
+def test_forecast_assumptions_json(db) -> None:
+    """Verify JSONB round-trip: a list of strings survives write/read."""
+    assumptions = ["CPI=2.5%", "volume_growth=10%", "no_chargebacks"]
+    f = Forecast(
+        id=uuid4(),
+        horizon_days=30,
+        projected_balance_cents=150000,
+        assumptions=assumptions,
+    )
+    db.add(f)
+    db.commit()
+    loaded = db.get(Forecast, f.id)
+    assert loaded.horizon_days == 30
+    assert loaded.projected_balance_cents == 150000
+    assert loaded.assumptions == assumptions
+    assert loaded.created_at is not None
