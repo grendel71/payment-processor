@@ -42,9 +42,15 @@ class IdempotencyConflictError(PaymentServiceError):
 
 
 class InvalidStateTransitionError(PaymentServiceError):
-    def __init__(self, payment_id: UUID, current: str, attempted: str) -> None:
+    def __init__(
+        self,
+        payment_id: UUID,
+        current: str,
+        attempted: str,
+        entity_type: str = "payment",
+    ) -> None:
         super().__init__(
-            f"cannot {attempted} payment {payment_id} in status {current!r}"
+            f"cannot {attempted} {entity_type} {payment_id} in status {current!r}"
         )
         self.payment_id = payment_id
         self.current = current

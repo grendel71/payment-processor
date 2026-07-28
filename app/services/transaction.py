@@ -16,6 +16,7 @@ from app.repositories.transaction import TransactionRepository
 from app.services.exceptions import (
     AccountNotFoundError,
     IdempotencyConflictError,
+    InvalidStateTransitionError,
     TransactionNotFoundError,
 )
 
@@ -26,6 +27,23 @@ class TransactionService:
         self._transactions = TransactionRepository(session)
         self._accounts = AccountRepository(session)
         self._audit = AuditEventRepository(session)
+
+    @staticmethod
+    def _check_mutable(txn: Transaction) -> None:
+        """Raise InvalidStateTransitionError if the transaction is reconciled.
+
+        Reconciled transactions are immutable — no further status changes
+        or attribute updates are permitted. This guard must be called at
+        the top of every mutation method (e.g. reconciliation match, status
+        updates added in later tasks).
+        """
+        if txn.status == TransactionStatus.RECONCILED:
+            raise InvalidStateTransitionError(
+                txn.id,
+                txn.status.value,
+                "mutate",
+                entity_type="transaction",
+            )
 
     def create_transaction(
         self,
