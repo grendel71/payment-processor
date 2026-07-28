@@ -34,11 +34,21 @@ class AuditEventType(str, Enum):
     BUDGET_CREATED = "budget_created"
     VARIANCE_ANALYSIS = "variance_analysis"
     TRANSACTION_RECONCILED = "transaction_reconciled"
+    CLOSE_RUN_TRANSITIONED = "close_run_transitioned"
+    CLOSE_RUN_FINALIZE_FAILED = "close_run_finalize_failed"
 
 
 class BudgetStatus(str, Enum):
     ACTIVE = "active"
     FINALIZED = "finalized"
+
+
+class CloseRunStatus(str, Enum):
+    OPEN = "open"
+    RECONCILING = "reconciling"
+    REVIEWING = "reviewing"
+    FINALIZED = "finalized"
+    FAILED = "failed"
 
 
 class VarianceSeverity(str, Enum):

@@ -109,3 +109,9 @@ class ReconcileToleranceError(PaymentServiceError):
         self.txn_amount = txn_amount
         self.payment_amount = payment_amount
         self.tolerance_cents = tolerance_cents
+
+
+class CloseRunNotFoundError(Exception):
+    def __init__(self, close_run_id: UUID) -> None:
+        super().__init__(f"close run {close_run_id} not found")
+        self.close_run_id = close_run_id

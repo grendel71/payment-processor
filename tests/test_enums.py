@@ -4,6 +4,7 @@ import pytest
 from app.models.enums import (
     AuditEventType,
     BudgetStatus,
+    CloseRunStatus,
     LedgerEntryType,
     PaymentStatus,
     VarianceSeverity,
@@ -31,6 +32,8 @@ def test_audit_event_type_values() -> None:
     assert AuditEventType.BUDGET_CREATED == "budget_created"
     assert AuditEventType.VARIANCE_ANALYSIS == "variance_analysis"
     assert AuditEventType.TRANSACTION_RECONCILED == "transaction_reconciled"
+    assert AuditEventType.CLOSE_RUN_TRANSITIONED == "close_run_transitioned"
+    assert AuditEventType.CLOSE_RUN_FINALIZE_FAILED == "close_run_finalize_failed"
     assert set(e.value for e in AuditEventType) == {
         "payment_created",
         "settlement_initiated",
@@ -40,6 +43,8 @@ def test_audit_event_type_values() -> None:
         "budget_created",
         "variance_analysis",
         "transaction_reconciled",
+        "close_run_transitioned",
+        "close_run_finalize_failed",
     }
 
 
@@ -56,6 +61,17 @@ def test_variance_severity_values() -> None:
     assert set(e.value for e in VarianceSeverity) == {"info", "warning", "critical"}
 
 
+def test_close_run_status_values() -> None:
+    assert CloseRunStatus.OPEN == "open"
+    assert CloseRunStatus.RECONCILING == "reconciling"
+    assert CloseRunStatus.REVIEWING == "reviewing"
+    assert CloseRunStatus.FINALIZED == "finalized"
+    assert CloseRunStatus.FAILED == "failed"
+    assert set(e.value for e in CloseRunStatus) == {
+        "open", "reconciling", "reviewing", "finalized", "failed"
+    }
+
+
 def test_enums_are_string_enum() -> None:
     from enum import Enum
 
@@ -64,6 +80,7 @@ def test_enums_are_string_enum() -> None:
         LedgerEntryType,
         AuditEventType,
         BudgetStatus,
+        CloseRunStatus,
         VarianceSeverity,
     ):
         assert issubclass(enum_cls, str)
