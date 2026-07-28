@@ -8,6 +8,7 @@ from prometheus_fastapi_instrumentator import Instrumentator
 from app.api.budgets import router as budgets_router
 from app.api.health import router as health_router
 from app.api.payments import router as payments_router
+from app.api.reconcile import router as reconcile_router
 from app.api.transactions import router as transactions_router
 from app.api.variance import router as variance_router
 from app.logging import configure_logging, RequestIDMiddleware
@@ -19,6 +20,7 @@ from app.services.exceptions import (
     IdempotencyConflictError,
     InvalidStateTransitionError,
     PaymentNotFoundError,
+    ReconcileToleranceError,
     TransactionNotFoundError,
 )
 
@@ -41,6 +43,7 @@ def create_app() -> FastAPI:
     app.add_middleware(RequestIDMiddleware)
     app.include_router(health_router)
     app.include_router(payments_router)
+    app.include_router(reconcile_router)
     app.include_router(transactions_router)
     app.include_router(budgets_router)
     app.include_router(variance_router)
@@ -79,6 +82,10 @@ def create_app() -> FastAPI:
     @app.exception_handler(DuplicateBudgetError)
     async def _duplicate_budget(_: Request, exc: DuplicateBudgetError) -> JSONResponse:
         return JSONResponse(status_code=409, content={"detail": str(exc)})
+
+    @app.exception_handler(ReconcileToleranceError)
+    async def _reconcile_tolerance(_: Request, exc: ReconcileToleranceError) -> JSONResponse:
+        return JSONResponse(status_code=422, content={"detail": str(exc)})
 
     return app
 

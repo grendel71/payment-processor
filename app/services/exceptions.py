@@ -95,3 +95,17 @@ class BudgetHasNoLinesError(PaymentServiceError):
             f"budget {budget_id} has no budget lines; cannot calculate variance"
         )
         self.budget_id = budget_id
+
+
+class ReconcileToleranceError(PaymentServiceError):
+    """Raised when |txn.amount| - payment.amount > RECONCILE_TOLERANCE_CENTS."""
+    def __init__(self, txn_amount: int, payment_amount: int, tolerance_cents: int) -> None:
+        diff = abs(abs(txn_amount) - payment_amount)
+        super().__init__(
+            f"reconciliation tolerance exceeded: "
+            f"transaction amount {abs(txn_amount)} vs payment amount {payment_amount} "
+            f"(diff {diff} > tolerance {tolerance_cents})"
+        )
+        self.txn_amount = txn_amount
+        self.payment_amount = payment_amount
+        self.tolerance_cents = tolerance_cents
