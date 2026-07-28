@@ -111,6 +111,15 @@ class ReconcileToleranceError(PaymentServiceError):
         self.tolerance_cents = tolerance_cents
 
 
+class InsufficientHistoryError(PaymentServiceError):
+    """Raised when transaction history lacks ≥ 30 distinct posted_at days for forecasting."""
+    def __init__(self, distinct_days: int = 0) -> None:
+        super().__init__(
+            f"need ≥ 30 distinct days of transaction history for forecast, got {distinct_days}"
+        )
+        self.distinct_days = distinct_days
+
+
 class CloseRunNotFoundError(Exception):
     def __init__(self, close_run_id: UUID) -> None:
         super().__init__(f"close run {close_run_id} not found")
