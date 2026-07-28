@@ -7,6 +7,7 @@ from prometheus_fastapi_instrumentator import Instrumentator
 
 from app.api.budgets import router as budgets_router
 from app.api.close import router as close_router
+from app.api.forecasts import router as forecasts_router
 from app.api.health import router as health_router
 from app.api.payments import router as payments_router
 from app.api.reconcile import router as reconcile_router
@@ -19,7 +20,9 @@ from app.services.exceptions import (
     BudgetPeriodInvalidError,
     CloseRunNotFoundError,
     DuplicateBudgetError,
+    ForecastNotFoundError,
     IdempotencyConflictError,
+    InsufficientHistoryError,
     InvalidStateTransitionError,
     PaymentNotFoundError,
     ReconcileToleranceError,
@@ -50,6 +53,7 @@ def create_app() -> FastAPI:
     app.include_router(budgets_router)
     app.include_router(variance_router)
     app.include_router(close_router)
+    app.include_router(forecasts_router)
     Instrumentator().instrument(app).expose(app, endpoint="/metrics")
 
     @app.exception_handler(PaymentNotFoundError)
@@ -92,6 +96,14 @@ def create_app() -> FastAPI:
 
     @app.exception_handler(CloseRunNotFoundError)
     async def _close_run_not_found(_: Request, exc: CloseRunNotFoundError) -> JSONResponse:
+        return JSONResponse(status_code=404, content={"detail": str(exc)})
+
+    @app.exception_handler(InsufficientHistoryError)
+    async def _insufficient_history(_: Request, exc: InsufficientHistoryError) -> JSONResponse:
+        return JSONResponse(status_code=400, content={"detail": str(exc)})
+
+    @app.exception_handler(ForecastNotFoundError)
+    async def _forecast_not_found(_: Request, exc: ForecastNotFoundError) -> JSONResponse:
         return JSONResponse(status_code=404, content={"detail": str(exc)})
 
     return app

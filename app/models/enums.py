@@ -37,6 +37,7 @@ class AuditEventType(str, Enum):
     CLOSE_RUN_TRANSITIONED = "close_run_transitioned"
     CLOSE_RUN_FINALIZE_FAILED = "close_run_finalize_failed"
     CLOSE_RUN_FINALIZED = "close_run_finalized"
+    FORECAST_CREATED = "forecast_created"
 
 
 class BudgetStatus(str, Enum):

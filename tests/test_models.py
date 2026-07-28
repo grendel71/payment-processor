@@ -513,6 +513,7 @@ def test_forecast_assumptions_json(db) -> None:
     assumptions = ["CPI=2.5%", "volume_growth=10%", "no_chargebacks"]
     f = Forecast(
         id=uuid4(),
+        idempotency_key="ik-model-test-json",
         horizon_days=30,
         projected_balance_cents=150000,
         assumptions=assumptions,

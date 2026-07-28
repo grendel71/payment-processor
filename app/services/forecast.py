@@ -12,16 +12,27 @@ Formula (deterministic, unit-testable):
 
 The service does NOT commit. The caller (API route) owns the transaction
 boundary and calls session.commit().
+
+Two public methods:
+  - ``generate_forecast(horizon_days[, idempotency_key])`` — internal /
+    programmatic use (returns Forecast, no audit event).
+  - ``create_forecast(idempotency_key, horizon_days)`` — API-facing
+    (idempotency check + generate + audit event, returns (Forecast, bool)).
 """
 from datetime import timedelta
+from uuid import uuid4
 
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.models.forecast import Forecast
 from app.models.transaction import Transaction
+from app.repositories.audit_event import AuditEventRepository
 from app.repositories.forecast import ForecastRepository
-from app.services.exceptions import InsufficientHistoryError
+from app.services.exceptions import (
+    IdempotencyConflictError,
+    InsufficientHistoryError,
+)
 
 
 class ForecastService:
@@ -30,7 +41,7 @@ class ForecastService:
     Usage::
 
         service = ForecastService(session)
-        forecast = service.generate_forecast(horizon_days=30)
+        forecast, newly_created = service.create_forecast("ik-123", horizon_days=90)
         session.commit()  # caller commits, service does not
     """
 
@@ -41,9 +52,21 @@ class ForecastService:
     def __init__(self, session: Session) -> None:
         self._session = session
         self._forecasts = ForecastRepository(session)
+        self._audit = AuditEventRepository(session)
 
-    def generate_forecast(self, horizon_days: int) -> Forecast:
-        """Generate a rolling-average forecast.
+    # ------------------------------------------------------------------
+    # Core projection (internal / programmatic use, no idempotency check)
+    # ------------------------------------------------------------------
+    def generate_forecast(
+        self, horizon_days: int, *, idempotency_key: str | None = None,
+    ) -> Forecast:
+        """Generate a rolling-average forecast and persist it.
+
+        Returns the persisted (flushed, not committed) Forecast ORM instance.
+
+        ``idempotency_key`` is optional — when not provided, an automatic
+        key is generated. Use ``create_forecast`` for the full
+        idempotency-checked API workflow.
 
         Raises:
             InsufficientHistoryError: if fewer than 30 distinct posted_at
@@ -51,7 +74,9 @@ class ForecastService:
         """
         # 1. Guard: count distinct posted_at dates
         distinct_days: int = (
-            self._session.query(func.count(func.distinct(func.date(Transaction.posted_at))))
+            self._session.query(
+                func.count(func.distinct(func.date(Transaction.posted_at)))
+            )
             .scalar()
         )
         if distinct_days < self.MIN_DISTINCT_DAYS:
@@ -63,9 +88,7 @@ class ForecastService:
             .order_by(Transaction.posted_at.desc())
             .first()
         )
-        # distinct_days ≥ 30 already guarantees at least one transaction,
-        # but keep this as a safety check
-        if most_recent is None:
+        if most_recent is None:  # safety check
             raise InsufficientHistoryError(0)
 
         reference = most_recent.posted_at
@@ -92,8 +115,67 @@ class ForecastService:
         projected_balance_cents: int = current_balance + daily_net_avg * horizon_days
 
         # 6. Persist (flush, don't commit)
+        key = idempotency_key or f"auto-{uuid4().hex}"
         return self._forecasts.create(
+            idempotency_key=key,
             horizon_days=horizon_days,
             projected_balance_cents=projected_balance_cents,
             assumptions=self.ASSUMPTIONS,
         )
+
+    # ------------------------------------------------------------------
+    # API-facing (idempotency check + audit event)
+    # ------------------------------------------------------------------
+    def create_forecast(
+        self, idempotency_key: str, horizon_days: int,
+    ) -> tuple[Forecast, bool]:
+        """Create or replay a forecast with idempotency guard and audit.
+
+        Returns ``(forecast, newly_created)``. On replay (same
+        idempotency key and same horizon_days), returns the existing
+        forecast with ``newly_created=False``.
+
+        Raises:
+            IdempotencyConflictError: if the idempotency key exists but
+                with a different horizon_days.
+            InsufficientHistoryError: if fewer than 30 distinct posted_at
+                dates exist.
+        """
+        # Idempotency: check for existing
+        existing = self._forecasts.get_by_idempotency(idempotency_key)
+        if existing is not None:
+            if existing.horizon_days == horizon_days:
+                return existing, False
+            raise IdempotencyConflictError(idempotency_key)
+
+        # Generate and persist
+        forecast = self.generate_forecast(
+            horizon_days=horizon_days, idempotency_key=idempotency_key,
+        )
+
+        # Audit
+        self._audit.create_generic(
+            entity_type="forecast",
+            entity_id=forecast.id,
+            event_type="forecast_created",
+            payload={
+                "horizon_days": horizon_days,
+                "projected_balance_cents": forecast.projected_balance_cents,
+            },
+        )
+
+        return forecast, True
+
+    # ------------------------------------------------------------------
+    # Read
+    # ------------------------------------------------------------------
+    def get_forecast(self, forecast_id: str) -> Forecast:
+        """Get forecast by ID, raising ForecastNotFoundError if missing."""
+        from uuid import UUID
+
+        from app.services.exceptions import ForecastNotFoundError
+
+        forecast = self._forecasts.get_by_id(UUID(forecast_id))
+        if forecast is None:
+            raise ForecastNotFoundError(UUID(forecast_id))
+        return forecast

@@ -120,6 +120,12 @@ class InsufficientHistoryError(PaymentServiceError):
         self.distinct_days = distinct_days
 
 
+class ForecastNotFoundError(Exception):
+    def __init__(self, forecast_id: UUID) -> None:
+        super().__init__(f"forecast {forecast_id} not found")
+        self.forecast_id = forecast_id
+
+
 class CloseRunNotFoundError(Exception):
     def __init__(self, close_run_id: UUID) -> None:
         super().__init__(f"close run {close_run_id} not found")

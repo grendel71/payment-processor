@@ -35,6 +35,7 @@ def test_audit_event_type_values() -> None:
     assert AuditEventType.CLOSE_RUN_TRANSITIONED == "close_run_transitioned"
     assert AuditEventType.CLOSE_RUN_FINALIZE_FAILED == "close_run_finalize_failed"
     assert AuditEventType.CLOSE_RUN_FINALIZED == "close_run_finalized"
+    assert AuditEventType.FORECAST_CREATED == "forecast_created"
     assert set(e.value for e in AuditEventType) == {
         "payment_created",
         "settlement_initiated",
@@ -47,6 +48,7 @@ def test_audit_event_type_values() -> None:
         "close_run_transitioned",
         "close_run_finalize_failed",
         "close_run_finalized",
+        "forecast_created",
     }
 
 
