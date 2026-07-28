@@ -1,5 +1,6 @@
 """Transaction ORM model."""
 from datetime import datetime, timezone
+from typing import Optional
 from uuid import UUID
 from sqlalchemy import Enum as SAEnum, ForeignKey, Integer, String, UniqueConstraint
 from sqlalchemy import Uuid as SA_UUID
@@ -42,3 +43,7 @@ class Transaction(Base):
     )
     posted_at: Mapped[datetime] = mapped_column(nullable=False)
     created_at: Mapped[datetime] = mapped_column(default=_utcnow, nullable=False)
+    payment_id: Mapped[UUID | None] = mapped_column(
+        SA_UUID(as_uuid=True), ForeignKey("payments.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    matched_at: Mapped[datetime | None] = mapped_column(nullable=True, default=None)

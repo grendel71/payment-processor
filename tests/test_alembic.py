@@ -23,6 +23,8 @@ def test_alembic_upgrade_head_creates_all_tables(engine) -> None:
     inspector = inspect(engine)
     tables = set(inspector.get_table_names())
     assert {
+        "accounts",
+        "transactions",
         "payments",
         "ledger_entries",
         "audit_events",
@@ -79,4 +81,12 @@ def test_alembic_creates_indexes(engine) -> None:
     assert any(
         "budget_id" in (i["column_names"] if i.get("column_names") else [])
         for i in inspector.get_indexes("variance_alerts")
+    )
+    assert any(
+        "account_id" in (i["column_names"] if i.get("column_names") else [])
+        for i in inspector.get_indexes("transactions")
+    )
+    assert any(
+        "payment_id" in (i["column_names"] if i.get("column_names") else [])
+        for i in inspector.get_indexes("transactions")
     )

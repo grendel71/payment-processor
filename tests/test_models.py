@@ -23,6 +23,8 @@ def test_tables_created(engine) -> None:
     inspector = inspect(engine)
     tables = set(inspector.get_table_names())
     assert {
+        "accounts",
+        "transactions",
         "payments",
         "ledger_entries",
         "audit_events",
@@ -234,6 +236,43 @@ def test_uuid_column_pg_uuid(engine) -> None:
         col = next(c for c in cols if c["name"] == col_name)
         type_name = str(col["type"]).upper()
         assert "UUID" in type_name, f"{col_name} expected UUID, got {type_name}"
+
+
+# ---------------------------------------------------------------------
+# Reconciliation link fields (Day 4) — payment_id FK + matched_at
+# ---------------------------------------------------------------------
+
+
+def test_transaction_payment_id_fk(engine) -> None:
+    """Verifies payment_id FK to payments table, ondelete=SET NULL, nullable, index exists."""
+    cols = inspect(engine).get_columns("transactions")
+    payment_id_col = next((c for c in cols if c["name"] == "payment_id"), None)
+    assert payment_id_col is not None, "payment_id column missing from transactions"
+    assert payment_id_col["nullable"] is True, "payment_id should be nullable"
+
+    fks = inspect(engine).get_foreign_keys("transactions")
+    assert any(
+        fk["referred_table"] == "payments"
+        and fk["constrained_columns"] == ["payment_id"]
+        and fk["options"].get("ondelete") == "SET NULL"
+        for fk in fks
+    ), "expected FK transaction.payment_id -> payments.id ON DELETE SET NULL"
+
+    indexes = inspect(engine).get_indexes("transactions")
+    assert any(
+        "payment_id" in (idx["column_names"] if idx.get("column_names") else [])
+        for idx in indexes
+    ), "expected index on transactions.payment_id"
+
+
+def test_transaction_matched_at_column(engine) -> None:
+    """Verifies matched_at column exists on transactions, nullable DateTime."""
+    cols = inspect(engine).get_columns("transactions")
+    matched_at_col = next((c for c in cols if c["name"] == "matched_at"), None)
+    assert matched_at_col is not None, "matched_at column missing from transactions"
+    assert matched_at_col["nullable"] is True, "matched_at should be nullable"
+    type_str = str(matched_at_col["type"]).upper()
+    assert "DATETIME" in type_str or "TIMESTAMP" in type_str, f"expected DateTime/Timestamp, got {type_str}"
 
 
 # ---------------------------------------------------------------------
