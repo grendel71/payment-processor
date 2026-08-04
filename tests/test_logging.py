@@ -32,6 +32,32 @@ def test_request_id_is_bound():
     assert cap_logs[0]["request_id"] == "test-uuid-123"
 
 
+def test_response_includes_x_request_id(client):
+    """Every response must include an X-Request-ID header for log correlation."""
+    resp = client.get("/healthz")
+    assert resp.status_code == 200
+    assert "X-Request-ID" in resp.headers
+    assert len(resp.headers["X-Request-ID"]) > 0
+
+
+def test_x_request_id_preserved_from_request(client):
+    """If the client sends X-Request-ID, the response must echo it back."""
+    custom_id = "trace-me-abc123"
+    resp = client.get("/healthz", headers={"X-Request-ID": custom_id})
+    assert resp.status_code == 200
+    assert resp.headers["X-Request-ID"] == custom_id
+
+
+def test_error_response_includes_x_request_id(client):
+    """Even error responses must include the X-Request-ID header."""
+    import uuid
+
+    nonexistent = uuid.uuid4()
+    resp = client.get(f"/payments/{nonexistent}")
+    assert resp.status_code == 404
+    assert "X-Request-ID" in resp.headers
+
+
 def test_amount_is_not_logged():
     """Payment amount must never be logged. This documents intent:
     callers must not pass amount to log calls."""
