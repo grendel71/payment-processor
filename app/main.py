@@ -1,10 +1,12 @@
 """FastAPI application factory and lifespan."""
 
+import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from prometheus_fastapi_instrumentator import Instrumentator
+from starlette.middleware.base import BaseHTTPMiddleware
 
 from app.api.budgets import router as budgets_router
 from app.api.close import router as close_router
@@ -15,6 +17,45 @@ from app.api.reconcile import router as reconcile_router
 from app.api.transactions import router as transactions_router
 from app.api.variance import router as variance_router
 from app.logging import configure_logging, RequestIDMiddleware
+
+DEFAULT_MAX_BODY_BYTES = 1_048_576  # 1 MB
+
+
+def _max_body_bytes() -> int | None:
+    """Return max request body size in bytes, or None if unset/disabled."""
+    val = os.getenv("MAX_REQUEST_BODY_SIZE")
+    if val is None:
+        return DEFAULT_MAX_BODY_BYTES
+    try:
+        parsed = int(val)
+    except ValueError:
+        return DEFAULT_MAX_BODY_BYTES
+    if parsed <= 0:
+        return None
+    return parsed
+
+
+class MaxBodySizeMiddleware(BaseHTTPMiddleware):
+    """Reject requests whose Content-Length exceeds a configurable limit."""
+
+    def __init__(self, app, max_bytes: int | None = None) -> None:
+        super().__init__(app)
+        self._max_bytes = max_bytes
+
+    async def dispatch(self, request: Request, call_next):
+        if self._max_bytes is not None:
+            content_length = request.headers.get("content-length")
+            if content_length is not None:
+                try:
+                    length = int(content_length)
+                except ValueError:
+                    length = 0
+                if length > self._max_bytes:
+                    return JSONResponse(
+                        status_code=413,
+                        content={"detail": "Request body too large"},
+                    )
+        return await call_next(request)
 from app.services.exceptions import (
     AccountNotFoundError,
     BudgetNotFoundError,
@@ -46,6 +87,7 @@ def create_app() -> FastAPI:
         version="0.1.0",
         lifespan=lifespan,
     )
+    app.add_middleware(MaxBodySizeMiddleware, max_bytes=_max_body_bytes())
     app.add_middleware(RequestIDMiddleware)
     app.include_router(health_router)
     app.include_router(payments_router)
