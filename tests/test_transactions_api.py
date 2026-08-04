@@ -1,4 +1,5 @@
 """End-to-end API tests for /transactions routes."""
+
 import pytest
 from uuid import uuid4
 
@@ -19,6 +20,7 @@ def seed_account(engine, truncate_tables):
     ``app.db.engine``.
     """
     from sqlalchemy import text
+
     with engine.connect() as conn:
         conn.execute(
             text(

@@ -4,6 +4,7 @@
 `PaymentDetailResponse` serialize outbound state. `from_attributes=True`
 lets each be built directly from an ORM instance.
 """
+
 from datetime import datetime
 from uuid import UUID
 

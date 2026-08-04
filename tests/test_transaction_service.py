@@ -3,6 +3,7 @@
 Tests that reconciled transactions reject mutation via _check_mutable,
 while PENDING/UNMATCHED transactions remain mutable.
 """
+
 from datetime import datetime
 from uuid import UUID, uuid4
 
@@ -10,7 +11,6 @@ import pytest
 
 from app.models.account import Account
 from app.models.enums import TransactionSource, TransactionStatus
-from app.models.transaction import Transaction
 from app.repositories.transaction import TransactionRepository
 from app.services.exceptions import InvalidStateTransitionError
 from app.services.transaction import TransactionService

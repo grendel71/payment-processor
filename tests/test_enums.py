@@ -1,5 +1,4 @@
 """Tests for domain enums."""
-import pytest
 
 from app.models.enums import (
     AuditEventType,
@@ -72,7 +71,11 @@ def test_close_run_status_values() -> None:
     assert CloseRunStatus.FINALIZED == "finalized"
     assert CloseRunStatus.FAILED == "failed"
     assert set(e.value for e in CloseRunStatus) == {
-        "open", "reconciling", "reviewing", "finalized", "failed"
+        "open",
+        "reconciling",
+        "reviewing",
+        "finalized",
+        "failed",
     }
 
 

@@ -1,4 +1,5 @@
 """Repository-level exceptions."""
+
 from uuid import UUID
 
 

@@ -12,6 +12,7 @@ seeded Transaction fixtures — no mocks. The projection formula is:
   4. projected_balance_cents = current_balance + daily_net_avg × horizon_days.
   5. assumptions = ["90-day rolling average by category"].
 """
+
 from datetime import datetime, timedelta
 from uuid import UUID, uuid4
 
@@ -154,11 +155,11 @@ class TestOldTransactionsOutsideWindow:
     def test_old_transactions_in_current_balance_not_in_window(self, db):
         """Transactions before the 90-day window count toward current_balance
         but NOT the daily net average calculation.
-        
+
         Fixture:
         - 1 old transaction: 2020-01-01, amount=-90_000 (outside window)
         - 30 window transactions: 2026-07-01..07-30, each -900
-        
+
         current_balance = -90_000 + (-900 × 30) = -117_000
         daily_net_avg   = int(-27_000 / 90) = -300
         projected       = -117_000 + (-300 × 30) = -126_000
@@ -201,11 +202,11 @@ class TestMultiCategory:
     def test_multi_category_projection(self, db):
         """Multiple categories in the window: each category's net is computed
         independently and summed.
-        
+
         Fixture (30 distinct days, evenly split):
         - Days 1-15: category "payroll",  each -600 → payroll total = -9_000
         - Days 16-30: category "software", each -300 → software total = -4_500
-        
+
         current_balance = -9_000 + (-4_500) = -13_500
         daily_net_avg   = int((-9_000 + -4_500) / 90) = int(-13_500 / 90) = -150
         projected       = -13_500 + (-150 × 30) = -13_500 - 4_500 = -18_000
@@ -247,13 +248,13 @@ class TestMultiCategory:
 class TestMixedInflowOutflow:
     def test_inflows_count_in_daily_net(self, db):
         """Inflows (positive amounts) count toward daily net average.
-        
+
         Inflows are net-positive — they offset outflows in the window sum.
-        
+
         Fixture: 30 distinct days
         - 15 days of outflow: -600 each = -9_000
         - 15 days of inflow: +600 each = +9_000
-        
+
         window_sum = -9_000 + 9_000 = 0
         daily_net_avg = int(0 / 90) = 0
         current_balance = 0
@@ -264,13 +265,17 @@ class TestMixedInflowOutflow:
 
         for day in range(15):
             _create_transaction(
-                db, amount=-600, category="payroll",
+                db,
+                amount=-600,
+                category="payroll",
                 posted_at=base + timedelta(days=day),
             )
 
         for day in range(15, 30):
             _create_transaction(
-                db, amount=+600, category="deposit",
+                db,
+                amount=+600,
+                category="deposit",
                 posted_at=base + timedelta(days=day),
             )
 
@@ -289,7 +294,7 @@ class TestIntegerDivisionEdgeCase:
     def test_non_divisible_window_sum_truncates_toward_zero(self, db):
         """When window_sum is not evenly divisible by 90, int() truncates
         toward zero.
-        
+
         Fixture: 30 distinct days, each +100 → window_sum = +3000
         daily_net_avg = int(+3000 / 90) = int(33.333...) = 33
         projected = 3000 + (33 × 30) = 3000 + 990 = 3990
@@ -299,7 +304,9 @@ class TestIntegerDivisionEdgeCase:
 
         for day in range(30):
             _create_transaction(
-                db, amount=+100, category="deposit",
+                db,
+                amount=+100,
+                category="deposit",
                 posted_at=base + timedelta(days=day),
             )
 
@@ -315,7 +322,7 @@ class TestIntegerDivisionEdgeCase:
     def test_negative_non_divisible_truncates_toward_zero(self, db):
         """When window_sum is negative and not evenly divisible, int() truncates
         toward zero.
-        
+
         Fixture: 30 distinct days, each -100 → window_sum = -3000
         daily_net_avg = int(-3000 / 90) = int(-33.333...) = -33
         projected = -3000 + (-33 × 30) = -3000 - 990 = -3990
@@ -325,7 +332,9 @@ class TestIntegerDivisionEdgeCase:
 
         for day in range(30):
             _create_transaction(
-                db, amount=-100, category="payroll",
+                db,
+                amount=-100,
+                category="payroll",
                 posted_at=base + timedelta(days=day),
             )
 
@@ -360,17 +369,17 @@ class TestAssumptions:
 class TestWindowBoundaries:
     def test_transaction_at_window_start_included(self, db):
         """Transaction exactly at (reference − 90 days) is included in window.
-        
+
         Fixture:
         - reference = most recent posted_at = 2026-07-30
         - window_start = reference − 90 days = 2026-05-01
         - txn at 2026-05-01 00:00:00 (exact window start)
         - txn at 2026-07-30 23:59:59 (reference)
-        
+
         Plus enough other transactions to hit 30 distinct days.
-        
+
         window_sum = -500 + (28 × -900) + -500 = ...
-        
+
         Actually let's just test that the boundary transaction is counted.
         We'll use 30 transactions: 1 at window start, 28 in between, 1 at reference.
         All amount=-900 for clean math.
@@ -383,20 +392,26 @@ class TestWindowBoundaries:
 
         # Transaction at exact window start
         _create_transaction(
-            db, amount=-900, category="payroll",
+            db,
+            amount=-900,
+            category="payroll",
             posted_at=window_start,
         )
 
         # 28 middle transactions (2026-05-02 to 2026-07-29)
         for day in range(1, 29):
             _create_transaction(
-                db, amount=-900, category="payroll",
+                db,
+                amount=-900,
+                category="payroll",
                 posted_at=window_start + timedelta(days=day),
             )
 
         # Transaction at reference (2026-07-30)
         _create_transaction(
-            db, amount=-900, category="payroll",
+            db,
+            amount=-900,
+            category="payroll",
             posted_at=reference,
         )
 
@@ -413,11 +428,11 @@ class TestWindowBoundaries:
     def test_transaction_just_before_window_excluded(self, db):
         """Transaction one second before window_start is excluded from window sum
         but included in current_balance.
-        
+
         Fixture:
         - 1 txn at 2026-04-30 23:59:59 (just before window)
         - 30 txn in window (2026-07-01 to 2026-07-30, -900 each)
-        
+
         current_balance = old + window = -90_000 + (-27_000) = -117_000
         daily_net_avg = int(-27_000 / 90) = -300  (old txn excluded)
         projected = -117_000 + (-300 × 30) = -126_000
@@ -426,7 +441,9 @@ class TestWindowBoundaries:
 
         # Old transaction just before window
         _create_transaction(
-            db, amount=-90_000, category="payroll",
+            db,
+            amount=-90_000,
+            category="payroll",
             posted_at=datetime(2026, 4, 30, 23, 59, 59),
         )
 
@@ -434,7 +451,9 @@ class TestWindowBoundaries:
         base = datetime(2026, 7, 1, 12, 0, 0)
         for day in range(30):
             _create_transaction(
-                db, amount=-900, category="payroll",
+                db,
+                amount=-900,
+                category="payroll",
                 posted_at=base + timedelta(days=day),
             )
 

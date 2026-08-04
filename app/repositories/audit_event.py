@@ -1,4 +1,5 @@
 """Audit event repository: append-only access."""
+
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -39,7 +40,12 @@ class AuditEventRepository:
         )
 
     def create_generic(
-        self, *, entity_type: str, entity_id: UUID, event_type: str, payload: dict[str, Any],
+        self,
+        *,
+        entity_type: str,
+        entity_id: UUID,
+        event_type: str,
+        payload: dict[str, Any],
     ) -> AuditEvent:
         event = AuditEvent(
             id=uuid4(),
@@ -68,7 +74,8 @@ class AuditEventRepository:
             self._session.query(AuditEvent)
             .filter(
                 AuditEvent.event_type == AuditEventType(event_type),
-                func.jsonb_extract_path_text(AuditEvent.payload, payload_key) == payload_value,
+                func.jsonb_extract_path_text(AuditEvent.payload, payload_key)
+                == payload_value,
             )
             .all()
         )

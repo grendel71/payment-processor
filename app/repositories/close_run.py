@@ -1,4 +1,5 @@
 """CloseRun repository: thin CRUD operations."""
+
 from uuid import UUID
 
 from sqlalchemy.orm import Session
@@ -35,8 +36,4 @@ class CloseRunRepository:
         return self._session.get(CloseRun, close_run_id)
 
     def get_by_period(self, period: str) -> CloseRun | None:
-        return (
-            self._session.query(CloseRun)
-            .filter_by(period=period)
-            .first()
-        )
+        return self._session.query(CloseRun).filter_by(period=period).first()

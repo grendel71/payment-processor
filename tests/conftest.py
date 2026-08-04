@@ -4,6 +4,7 @@ Run with `docker compose up -d db` already up. The `docker_pg` fixture
 waits for connectivity and creates the `paymentprocessor_test` database
 if missing (so tests don't pollute dev data on the same PG instance).
 """
+
 import os
 import time
 from collections.abc import Iterator

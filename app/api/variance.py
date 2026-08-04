@@ -5,7 +5,8 @@ categories, persist AuditEvents, return alerts.
 
 Thin route → service → commit → serialize, consistent with codebase patterns.
 """
-from fastapi import APIRouter, Depends, Response, status
+
+from fastapi import APIRouter, Response, status
 from sqlalchemy.orm import Session
 
 from app.api.deps import DbDep, IdempotencyKeyDep
@@ -66,6 +67,7 @@ def analyze_variance(
     tx_repo = TransactionRepository(db)
     # Fetch the budget to get period boundaries for transaction filtering
     from app.repositories.budget import BudgetRepository
+
     budget = BudgetRepository(db).get_by_id(budget_id)
     # budget is guaranteed to exist (calculate_variance would have raised
     # BudgetNotFoundError otherwise)
@@ -78,8 +80,7 @@ def analyze_variance(
 
         # Filter transactions for this category (outflows only, just like VarianceService)
         cat_txns = [
-            t for t in all_period_txns
-            if t.category == r.category and t.amount < 0
+            t for t in all_period_txns if t.category == r.category and t.amount < 0
         ]
 
         hypothesis = generate_hypothesis(
@@ -104,11 +105,13 @@ def analyze_variance(
             },
         )
 
-        alerts.append(VarianceAlertItem(
-            category=r.category,
-            severity=r.severity.value,
-            hypothesis=hypothesis,
-        ))
+        alerts.append(
+            VarianceAlertItem(
+                category=r.category,
+                severity=r.severity.value,
+                hypothesis=hypothesis,
+            )
+        )
 
     db.commit()
     return VarianceAnalyzeResponse(alerts=alerts)
@@ -119,9 +122,11 @@ def _build_replay_response(events: list) -> VarianceAnalyzeResponse:
     alerts: list[VarianceAlertItem] = []
     for event in events:
         p = event.payload
-        alerts.append(VarianceAlertItem(
-            category=p["category"],
-            severity=p["severity"],
-            hypothesis=p["hypothesis"],
-        ))
+        alerts.append(
+            VarianceAlertItem(
+                category=p["category"],
+                severity=p["severity"],
+                hypothesis=p["hypothesis"],
+            )
+        )
     return VarianceAnalyzeResponse(alerts=alerts)

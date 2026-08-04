@@ -5,15 +5,15 @@ Revises: 2a9bc569b23c
 Create Date: 2026-07-25 15:37:02.812976
 
 """
+
 from typing import Sequence, Union
 
 from alembic import op
-import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision: str = '7bc15a4f6589'
-down_revision: Union[str, None] = '2a9bc569b23c'
+revision: str = "7bc15a4f6589"
+down_revision: Union[str, None] = "2a9bc569b23c"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

@@ -1,4 +1,5 @@
 """Payment aggregate root ORM model."""
+
 from datetime import datetime, timezone
 from uuid import UUID
 
@@ -25,7 +26,9 @@ class Payment(Base):
     )
 
     id: Mapped[UUID] = mapped_column(SA_UUID(as_uuid=True), primary_key=True)
-    merchant_id: Mapped[UUID] = mapped_column(SA_UUID(as_uuid=True), nullable=False, index=True)
+    merchant_id: Mapped[UUID] = mapped_column(
+        SA_UUID(as_uuid=True), nullable=False, index=True
+    )
     idempotency_key: Mapped[str] = mapped_column(String(64), nullable=False)
     amount: Mapped[int] = mapped_column(Integer, nullable=False)
     status: Mapped[PaymentStatus] = mapped_column(
@@ -39,7 +42,9 @@ class Payment(Base):
     )
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     created_at: Mapped[datetime] = mapped_column(default=_utcnow, nullable=False)
-    updated_at: Mapped[datetime] = mapped_column(default=_utcnow, onupdate=_utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        default=_utcnow, onupdate=_utcnow, nullable=False
+    )
 
     ledger_entries: Mapped[list["LedgerEntry"]] = relationship(  # noqa: F821
         back_populates="payment",

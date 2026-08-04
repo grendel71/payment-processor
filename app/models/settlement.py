@@ -3,10 +3,11 @@
 Schema-ready only: tables exist for future batch reconciliation workflows
 but no v1 API route reads or writes them. Intentionally minimal.
 """
+
 from datetime import datetime, timezone
 from uuid import UUID
 
-from sqlalchemy import Column, ForeignKey, Integer, String, UniqueConstraint
+from sqlalchemy import ForeignKey, Integer, String, UniqueConstraint
 from sqlalchemy import Uuid as SA_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 

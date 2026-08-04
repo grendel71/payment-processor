@@ -3,6 +3,7 @@
 Forecasts are immutable once written — no update or delete path.
 Idempotency key support mirrors the Budget repository pattern.
 """
+
 from uuid import UUID, uuid4
 
 from sqlalchemy.orm import Session

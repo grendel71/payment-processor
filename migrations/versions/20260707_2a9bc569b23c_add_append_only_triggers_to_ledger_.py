@@ -5,15 +5,15 @@ Revises: 6ed9acea6544
 Create Date: 2026-07-07 01:37:32.218254
 
 """
+
 from typing import Sequence, Union
 
 from alembic import op
-import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision: str = '2a9bc569b23c'
-down_revision: Union[str, None] = '6ed9acea6544'
+revision: str = "2a9bc569b23c"
+down_revision: Union[str, None] = "6ed9acea6544"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
@@ -41,5 +41,7 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     op.execute("DROP TRIGGER IF EXISTS tr_audit_events_append_only ON audit_events;")
-    op.execute("DROP TRIGGER IF EXISTS tr_ledger_entries_append_only ON ledger_entries;")
+    op.execute(
+        "DROP TRIGGER IF EXISTS tr_ledger_entries_append_only ON ledger_entries;"
+    )
     op.execute("DROP FUNCTION IF EXISTS pp_reject_mutation();")

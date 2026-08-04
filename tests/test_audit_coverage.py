@@ -13,6 +13,7 @@ Each parametrized case:
   2. Directly queries the audit_events table and asserts the correct
      entity_type + event_type row exists
 """
+
 from datetime import datetime, timedelta
 from uuid import uuid4
 
@@ -60,7 +61,9 @@ def _execute_sql(engine, stmt: str, params: dict | None = None) -> None:
         conn.commit()
 
 
-def _assert_audit_event(engine, entity_id: str, entity_type: str, event_type: str) -> None:
+def _assert_audit_event(
+    engine, entity_id: str, entity_type: str, event_type: str
+) -> None:
     """Assert that an audit event row exists for the given entity + type."""
     with engine.connect() as conn:
         row = conn.execute(
@@ -199,7 +202,9 @@ def _action_finalize_close_run(client, engine):
         f"/close/runs/{close_run_id}/finalize",
         headers=_headers("k-audit-cr-finalize"),
     )
-    assert r_finalize.status_code == 200, f"close run finalize failed: {r_finalize.text}"
+    assert r_finalize.status_code == 200, (
+        f"close run finalize failed: {r_finalize.text}"
+    )
     return close_run_id
 
 
@@ -239,12 +244,12 @@ def _action_create_forecast(client, engine):
 # ----------------------------------------------------------------------------
 TEST_CASES = [
     # (entity_type,     event_type,                action_fn)
-    ("budget",          "budget_created",          _action_create_budget),
-    ("transaction",     "transaction_created",      _action_create_transaction),
-    ("transaction",     "transaction_reconciled",   _action_reconcile),
-    ("close_run",       "close_run_transitioned",   _action_create_close_run),
-    ("close_run",       "close_run_finalized",      _action_finalize_close_run),
-    ("forecast",        "forecast_created",         _action_create_forecast),
+    ("budget", "budget_created", _action_create_budget),
+    ("transaction", "transaction_created", _action_create_transaction),
+    ("transaction", "transaction_reconciled", _action_reconcile),
+    ("close_run", "close_run_transitioned", _action_create_close_run),
+    ("close_run", "close_run_finalized", _action_finalize_close_run),
+    ("forecast", "forecast_created", _action_create_forecast),
 ]
 
 

@@ -3,6 +3,7 @@
 `get_db` reads `app.db.SessionLocal` lazily at call time so test fixtures
 that rebind the module attribute take effect.
 """
+
 from collections.abc import Generator
 
 from fastapi import Depends, Header
@@ -23,7 +24,9 @@ def get_db() -> Generator[Session, None, None]:
 
 
 def get_idempotency_key(
-    idempotency_key: str = Header(..., alias="Idempotency-Key", min_length=1, max_length=64),
+    idempotency_key: str = Header(
+        ..., alias="Idempotency-Key", min_length=1, max_length=64
+    ),
 ) -> str:
     return idempotency_key
 

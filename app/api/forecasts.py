@@ -3,9 +3,10 @@
 Routes stay thin: parse request, call ForecastService, commit, serialize.
 All domain rules live in the service layer.
 """
+
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Response, status
+from fastapi import APIRouter, Response, status
 from sqlalchemy.orm import Session
 
 from app.api.deps import DbDep, IdempotencyKeyDep
@@ -16,7 +17,9 @@ router = APIRouter(prefix="/forecasts", tags=["forecasts"])
 
 
 @router.post(
-    "", response_model=ForecastResponse, status_code=status.HTTP_201_CREATED,
+    "",
+    response_model=ForecastResponse,
+    status_code=status.HTTP_201_CREATED,
 )
 def create_forecast(
     payload: ForecastCreate,

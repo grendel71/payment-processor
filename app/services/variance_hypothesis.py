@@ -22,6 +22,7 @@ Top-3 transactions
 We select the top 3 outflow transactions for the category by absolute
 amount (largest first), and cite their posted dates in the hypothesis.
 """
+
 from decimal import Decimal
 
 from app.models.enums import VarianceSeverity
@@ -77,14 +78,15 @@ def generate_hypothesis(
 
     # --- Recurring-vs-isolated heuristic ---
     if len(outflows) >= 3:
-        pattern = "recurring"
-        pattern_clause = "The number of transactions suggests this is a recurring spend pattern."
+        pattern_clause = (
+            "The number of transactions suggests this is a recurring spend pattern."
+        )
     elif len(outflows) >= 1:
-        pattern = "isolated"
         pattern_clause = "This appears to be an isolated or one-time overrun."
     else:
-        pattern = "no_data"
-        pattern_clause = "No outflow transactions were found for this category in the period."
+        pattern_clause = (
+            "No outflow transactions were found for this category in the period."
+        )
 
     # --- Percentage and severity ---
     pct = round(float(pct_variance) * 100, 1)  # e.g. 15.0
@@ -105,8 +107,7 @@ def generate_hypothesis(
             citation = f"driven by transactions of {parts[0]} and {parts[1]}"
         else:
             citation = (
-                f"driven by transactions of {parts[0]}, {parts[1]}, "
-                f"and {parts[2]}"
+                f"driven by transactions of {parts[0]}, {parts[1]}, and {parts[2]}"
             )
     else:
         citation = "with no outflow transactions identified in the period"

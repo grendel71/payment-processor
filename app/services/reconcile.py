@@ -10,8 +10,9 @@ Idempotency strategy:
     There is no dedicated idempotency-key-per-call dedup table — this is a
     deliberate simplification documented here.
 """
+
 import os
-from datetime import date, datetime, time, timezone
+from datetime import date, datetime, timezone
 from uuid import UUID
 
 from sqlalchemy.orm import Session
@@ -23,7 +24,6 @@ from app.repositories.payment import PaymentRepository
 from app.repositories.transaction import TransactionRepository
 from app.services.exceptions import (
     IdempotencyConflictError,
-    InvalidStateTransitionError,
     PaymentNotFoundError,
     ReconcileToleranceError,
     TransactionNotFoundError,

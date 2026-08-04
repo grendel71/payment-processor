@@ -1,4 +1,5 @@
 """End-to-end API tests for /payments routes."""
+
 from uuid import uuid4
 
 MERCHANT = "00000000-0000-0000-0000-000000000001"

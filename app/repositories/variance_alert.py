@@ -1,4 +1,5 @@
 """VarianceAlert repository: data access for variance alert persistence."""
+
 from decimal import Decimal
 from uuid import UUID, uuid4
 

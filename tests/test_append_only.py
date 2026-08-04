@@ -1,4 +1,5 @@
 """Tests for DB-level append-only enforcement on ledger_entries and audit_events."""
+
 import pytest
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError

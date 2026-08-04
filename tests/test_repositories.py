@@ -1,4 +1,5 @@
 """Tests for repositories: CRUD, idempotency lookup, versioned update."""
+
 from uuid import uuid4
 
 import pytest

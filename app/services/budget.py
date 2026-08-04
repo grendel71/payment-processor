@@ -3,6 +3,7 @@
 The service does NOT commit. The caller (API route) owns the transaction
 boundary and calls session.commit().
 """
+
 from datetime import date
 from uuid import UUID, uuid4
 
@@ -100,9 +101,7 @@ class BudgetService:
         return budget
 
     @staticmethod
-    def _lines_equal(
-        db_lines: list, request_lines: list[dict[str, str | int]]
-    ) -> bool:
+    def _lines_equal(db_lines: list, request_lines: list[dict[str, str | int]]) -> bool:
         """Compare existing BudgetLine objects with request line dicts.
 
         Comparison is order-independent: lines are sorted by category
@@ -115,7 +114,10 @@ class BudgetService:
             key=lambda x: x[0],
         )
         req_sorted = sorted(
-            [(str(l["category"]), int(l["amount_cents"])) for l in request_lines],
+            [
+                (str(line["category"]), int(line["amount_cents"]))
+                for line in request_lines
+            ],
             key=lambda x: x[0],
         )
         return db_sorted == req_sorted

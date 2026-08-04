@@ -66,8 +66,7 @@ def test_openapi_lists_only_expected_routes(client) -> None:
     r = client.get("/openapi.json")
     assert r.status_code == 200
     paths = r.json()["paths"]
-    expected = {"/healthz", "/readyz", "/payments", "/payments/{payment_id}/settle"}
-    # GET /payments/{payment_id} also expected.
+    # Expected paths include /payments/{payment_id} and settlement.
     assert "/payments/{payment_id}" in paths
     methods = {
         ("/healthz", "get"),

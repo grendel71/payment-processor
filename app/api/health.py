@@ -1,4 +1,5 @@
 """Health check route."""
+
 import logging
 
 from fastapi import APIRouter, status

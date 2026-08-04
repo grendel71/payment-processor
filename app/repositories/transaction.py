@@ -1,4 +1,5 @@
 """Transaction repository: data access for the Transaction aggregate."""
+
 from datetime import date, datetime, time
 from uuid import UUID
 

@@ -3,6 +3,7 @@
 Every state transition on a Payment produces one AuditEvent in the same
 DB transaction. INSERT-only by contract.
 """
+
 from datetime import datetime, timezone
 from typing import Any
 from uuid import UUID

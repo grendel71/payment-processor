@@ -3,6 +3,7 @@
 A close run represents a month-end close process with state machine transitions.
 Period uniqueness is enforced via unique constraint on the period column.
 """
+
 from datetime import datetime, timezone
 from uuid import UUID
 
@@ -23,7 +24,9 @@ class CloseRun(Base):
     __tablename__ = "close_runs"
 
     id: Mapped[UUID] = mapped_column(SA_UUID(as_uuid=True), primary_key=True)
-    period: Mapped[str] = mapped_column(String(7), nullable=False, unique=True)  # YYYY-MM
+    period: Mapped[str] = mapped_column(
+        String(7), nullable=False, unique=True
+    )  # YYYY-MM
     status: Mapped[CloseRunStatus] = mapped_column(
         SAEnum(
             CloseRunStatus,

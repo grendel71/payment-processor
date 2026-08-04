@@ -6,6 +6,7 @@ A point-in-time financial projection. Immutable once written — no
 Idempotency key is stored to support replay detection (same pattern as
 Budget and Transaction).
 """
+
 from datetime import datetime, timezone
 from uuid import UUID
 

@@ -3,6 +3,7 @@
 INSERT-only by contract. No application code path issues UPDATE or DELETE
 against this table; ledger integrity is enforced in the service layer.
 """
+
 from datetime import datetime, timezone
 from uuid import UUID
 

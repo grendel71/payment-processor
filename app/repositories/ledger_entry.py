@@ -1,4 +1,5 @@
 """Ledger entry repository: append-only access."""
+
 from uuid import UUID, uuid4
 
 from sqlalchemy.orm import Session

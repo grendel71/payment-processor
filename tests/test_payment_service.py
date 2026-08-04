@@ -1,4 +1,5 @@
 """Tests for PaymentService: idempotency, state machine, ledger, audit, tx."""
+
 from uuid import uuid4
 
 import pytest
@@ -41,9 +42,7 @@ def test_create_payment_writes_created_audit_event(db, engine) -> None:
 
 
 def test_create_payment_status_pending_version_1(db) -> None:
-    p, _ = _svc(db).create_payment(
-        merchant_id=uuid4(), idempotency_key="k2", amount=10
-    )
+    p, _ = _svc(db).create_payment(merchant_id=uuid4(), idempotency_key="k2", amount=10)
     db.commit()
     assert p.status == PaymentStatus.PENDING
     assert p.version == 1
@@ -87,9 +86,7 @@ def test_duplicate_create_different_amount_raises_conflict(db, engine) -> None:
 
 def test_settle_pending_writes_ledger_and_audit(db, engine) -> None:
     mid = uuid4()
-    p, _ = _svc(db).create_payment(
-        merchant_id=mid, idempotency_key="s1", amount=250
-    )
+    p, _ = _svc(db).create_payment(merchant_id=mid, idempotency_key="s1", amount=250)
     db.commit()
     SessionLocal = _sessionmaker(engine)
     with SessionLocal() as s:
@@ -121,9 +118,7 @@ def test_settle_unknown_payment_raises_not_found(db) -> None:
 
 def test_settle_already_settled_is_idempotent_no_duplicate_ledger(db, engine) -> None:
     mid = uuid4()
-    p, _ = _svc(db).create_payment(
-        merchant_id=mid, idempotency_key="s2", amount=50
-    )
+    p, _ = _svc(db).create_payment(merchant_id=mid, idempotency_key="s2", amount=50)
     db.commit()
     SessionLocal = _sessionmaker(engine)
     with SessionLocal() as s:
@@ -140,9 +135,7 @@ def test_settle_already_settled_is_idempotent_no_duplicate_ledger(db, engine) ->
 
 def test_settle_failed_payment_raises_invalid_transition(db, engine) -> None:
     mid = uuid4()
-    p, _ = _svc(db).create_payment(
-        merchant_id=mid, idempotency_key="f1", amount=50
-    )
+    p, _ = _svc(db).create_payment(merchant_id=mid, idempotency_key="f1", amount=50)
     db.commit()
     # Force the payment into a failed state directly to test the guard.
     from app.repositories.payment import PaymentRepository
@@ -161,9 +154,7 @@ def test_settle_failed_payment_raises_invalid_transition(db, engine) -> None:
 
 def test_audit_payload_captures_before_after_status(db, engine) -> None:
     mid = uuid4()
-    p, _ = _svc(db).create_payment(
-        merchant_id=mid, idempotency_key="p1", amount=10
-    )
+    p, _ = _svc(db).create_payment(merchant_id=mid, idempotency_key="p1", amount=10)
     db.commit()
     SessionLocal = _sessionmaker(engine)
     with SessionLocal() as s:
@@ -181,9 +172,7 @@ def test_audit_payload_captures_before_after_status(db, engine) -> None:
 def test_failed_settlement_writes_failure_audit_and_marks_failed(db, engine) -> None:
     """A settle failure transitions payment to failed + SETTLEMENT_FAILED audit."""
     mid = uuid4()
-    p, _ = _svc(db).create_payment(
-        merchant_id=mid, idempotency_key="ff", amount=10
-    )
+    p, _ = _svc(db).create_payment(merchant_id=mid, idempotency_key="ff", amount=10)
     db.commit()
     SessionLocal = _sessionmaker(engine)
     with SessionLocal() as s:
@@ -223,11 +212,7 @@ def test_settle_writes_balanced_debit_credit_pair(db) -> None:
     svc.settle_payment(payment.id)
     db.commit()
 
-    entries = (
-        db.query(LedgerEntry)
-        .filter(LedgerEntry.payment_id == payment.id)
-        .all()
-    )
+    entries = db.query(LedgerEntry).filter(LedgerEntry.payment_id == payment.id).all()
     debits = [e for e in entries if e.entry_type == LedgerEntryType.DEBIT]
     credits = [e for e in entries if e.entry_type == LedgerEntryType.CREDIT]
 

@@ -5,6 +5,7 @@ Forecast generation requires >= 30 distinct posted_at days; tests that
 exercise the 201 happy path seed that history. Tests that verify
 validation (422) do not need any seeded data.
 """
+
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
@@ -12,6 +13,7 @@ import pytest
 
 
 # --- Helpers ---
+
 
 def _headers(key: str) -> dict[str, str]:
     return {"Idempotency-Key": key, "Content-Type": "application/json"}
@@ -100,11 +102,13 @@ def _seed_30_days_transactions(engine, seed_account):
     base = datetime(2026, 7, 1, 12, 0, 0)
     for i in range(30):
         posted = base + timedelta(days=i)
-        records.append({
-            "category": "general",
-            "amount": -900,  # -$9.00 per day (mirrors forecast service test fixture)
-            "posted_at": posted.strftime("%Y-%m-%d %H:%M:%S"),
-        })
+        records.append(
+            {
+                "category": "general",
+                "amount": -900,  # -$9.00 per day (mirrors forecast service test fixture)
+                "posted_at": posted.strftime("%Y-%m-%d %H:%M:%S"),
+            }
+        )
     _seed_transactions(engine, records)
 
 
@@ -143,11 +147,13 @@ def test_create_forecast_insufficient_history_400(client, engine, seed_account):
     base = datetime(2026, 7, 1, 12, 0, 0)
     for i in range(5):  # only 5 days
         posted = base + timedelta(days=i)
-        records.append({
-            "category": "general",
-            "amount": -900,
-            "posted_at": posted.strftime("%Y-%m-%d %H:%M:%S"),
-        })
+        records.append(
+            {
+                "category": "general",
+                "amount": -900,
+                "posted_at": posted.strftime("%Y-%m-%d %H:%M:%S"),
+            }
+        )
     _seed_transactions(engine, records)
 
     r = _create(client, "k-fc-insuff")

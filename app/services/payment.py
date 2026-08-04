@@ -5,6 +5,7 @@ boundary and calls session.commit() once the service call returns. Any
 exception bubbles up and is rolled back by the FastAPI dependency's
 except branch.
 """
+
 from uuid import UUID, uuid4
 
 from sqlalchemy.orm import Session
@@ -120,9 +121,7 @@ class PaymentService:
 
         previous_status = payment.status.value
         try:
-            self._payments.update_with_version(
-                payment, status=PaymentStatus.SETTLED
-            )
+            self._payments.update_with_version(payment, status=PaymentStatus.SETTLED)
         except StaleVersionError as e:
             raise ConcurrencyError(e.payment_id) from e
 

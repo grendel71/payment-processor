@@ -5,7 +5,6 @@ Tests follow the pattern from test_budgets_api.py:
 - Tests against real Postgres via FastAPI TestClient
 """
 
-from datetime import datetime, timezone
 from uuid import uuid4
 
 import pytest
@@ -18,6 +17,7 @@ ACCOUNT = "550e8400-e29b-41d4-a716-446655440001"
 def seed_account(engine, truncate_tables):
     """Re-seed the default account after every table truncation."""
     from sqlalchemy import text
+
     with engine.connect() as conn:
         conn.execute(
             text(
@@ -65,7 +65,7 @@ def test_create_close_run_auto_advances_to_reviewing(client):
     """Close run with low unmatched count auto-advances: OPEN → RECONCILING → REVIEWING."""
     # Setup: create 2 pending transactions in July 2026 (under threshold of 5)
     from app.models.enums import TransactionSource
-    
+
     account_id = ACCOUNT
     for i in range(2):
         client.post(
@@ -82,10 +82,10 @@ def test_create_close_run_auto_advances_to_reviewing(client):
                 "posted_at": "2026-07-15T12:00:00Z",
             },
         )
-    
+
     # Act: create close run for July 2026
     r = _create_close_run(client, "k-close-jul", "2026-07")
-    
+
     # Assert
     assert r.status_code == 201
     body = r.json()
@@ -104,7 +104,7 @@ def test_create_close_run_stuck_at_reconciling(client):
     """Close run with high unmatched count stops at RECONCILING (doesn't auto-advance to REVIEWING)."""
     # Setup: create 10 pending transactions (exceeds threshold of 5)
     from app.models.enums import TransactionSource
-    
+
     account_id = ACCOUNT
     for i in range(10):
         client.post(
@@ -121,10 +121,10 @@ def test_create_close_run_stuck_at_reconciling(client):
                 "posted_at": "2026-08-10T12:00:00Z",
             },
         )
-    
+
     # Act
     r = _create_close_run(client, "k-close-aug", "2026-08")
-    
+
     # Assert
     assert r.status_code == 201
     body = r.json()
@@ -164,10 +164,10 @@ def test_finalize_missing_idempotency_key_returns_422(client):
     # Setup: create a close run in REVIEWING status
     r = _create_close_run(client, "k-setup", "2026-09")
     close_run_id = r.json()["id"]
-    
+
     # Act: finalize without header
     r = client.post(f"/close/runs/{close_run_id}/finalize", json={})
-    
+
     # Assert
     assert r.status_code == 422
 
@@ -189,7 +189,7 @@ def test_finalize_blocked_when_unmatched_exceeds_threshold(client):
     """Cannot finalize a close run stuck at RECONCILING (unmatched > threshold) — returns 409."""
     # Setup: create 10 pending transactions (exceeds threshold of 5)
     from app.models.enums import TransactionSource
-    
+
     account_id = ACCOUNT
     for i in range(10):
         client.post(
@@ -206,15 +206,15 @@ def test_finalize_blocked_when_unmatched_exceeds_threshold(client):
                 "posted_at": "2026-10-05T12:00:00Z",
             },
         )
-    
+
     # Create close run (will be stuck at RECONCILING)
     r = _create_close_run(client, "k-close-oct", "2026-10")
     assert r.json()["status"] == "reconciling"
     close_run_id = r.json()["id"]
-    
+
     # Act: attempt finalize
     r = _finalize(client, close_run_id, "k-finalize-oct")
-    
+
     # Assert: 409 (invalid transition from RECONCILING → FINALIZED)
     assert r.status_code == 409
     assert "detail" in r.json()
@@ -229,19 +229,19 @@ def test_finalize_idempotent_replay_returns_same_result(client):
     r = _create_close_run(client, "k-nov", "2026-11")
     assert r.json()["status"] == "reviewing"  # auto-advanced
     close_run_id = r.json()["id"]
-    
+
     # Act 1: finalize
     r1 = _finalize(client, close_run_id, "k-finalize-nov")
     assert r1.status_code == 200
     body1 = r1.json()
     assert body1["status"] == "finalized"
     assert body1["report_json"] is not None
-    
+
     # Act 2: replay with same key
     r2 = _finalize(client, close_run_id, "k-finalize-nov")
     assert r2.status_code == 200
     body2 = r2.json()
-    
+
     # Assert: identical result
     assert body2 == body1
 
@@ -254,14 +254,14 @@ def test_double_finalize_returns_200_replay(client):
     # Setup: create and finalize a close run
     r = _create_close_run(client, "k-dec", "2026-12")
     close_run_id = r.json()["id"]
-    
+
     r1 = _finalize(client, close_run_id, "k-finalize-dec-1")
     assert r1.status_code == 200
     assert r1.json()["status"] == "finalized"
-    
+
     # Act: finalize again with DIFFERENT key
     r2 = _finalize(client, close_run_id, "k-finalize-dec-2")
-    
+
     # Assert: 200 replay (same result — close run is already finalized)
     assert r2.status_code == 200
     assert r2.json()["status"] == "finalized"
@@ -275,9 +275,9 @@ def test_finalize_full_lifecycle_with_report_totals(client):
     """Full lifecycle: create → finalize → verify report_json totals are correct."""
     # Setup: create transactions with known inflow/outflow
     from app.models.enums import TransactionSource
-    
+
     account_id = ACCOUNT
-    
+
     # 3 inflows (positive amounts): +10000, +20000, +15000 = 45000 total
     for i, amt in enumerate([10000, 20000, 15000]):
         client.post(
@@ -294,7 +294,7 @@ def test_finalize_full_lifecycle_with_report_totals(client):
                 "posted_at": "2026-01-20T12:00:00Z",
             },
         )
-    
+
     # 2 outflows (negative amounts): -5000, -8000 = 13000 total absolute value
     for i, amt in enumerate([-5000, -8000]):
         client.post(
@@ -311,17 +311,17 @@ def test_finalize_full_lifecycle_with_report_totals(client):
                 "posted_at": "2026-01-15T12:00:00Z",
             },
         )
-    
+
     # Act: create close run (5 pending < 5 threshold, so auto-advances to REVIEWING)
     r = _create_close_run(client, "k-jan", "2026-01")
     assert r.json()["status"] == "reviewing"
     close_run_id = r.json()["id"]
-    
+
     # Finalize
     r = _finalize(client, close_run_id, "k-finalize-jan")
     assert r.status_code == 200
     body = r.json()
-    
+
     # Assert: report_json has correct totals
     assert body["status"] == "finalized"
     report = body["report_json"]
@@ -339,7 +339,7 @@ def test_get_close_run_returns_200(client):
     """GET /close/runs/{id} returns the close run."""
     r = _create_close_run(client, "k-feb", "2026-02")
     close_run_id = r.json()["id"]
-    
+
     r = client.get(f"/close/runs/{close_run_id}")
     assert r.status_code == 200
     body = r.json()
@@ -362,7 +362,7 @@ def test_list_close_runs_by_period(client):
     # Create close runs for different periods
     _create_close_run(client, "k-mar", "2026-03")
     _create_close_run(client, "k-apr", "2026-04")
-    
+
     # Query for March
     r = client.get("/close/runs?period=2026-03")
     assert r.status_code == 200

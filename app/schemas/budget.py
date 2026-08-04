@@ -1,4 +1,5 @@
 """Pydantic schemas for budget request/response."""
+
 from datetime import date, datetime
 from typing import Annotated
 from uuid import UUID
@@ -68,6 +69,7 @@ class VarianceCategoryResponse(BaseModel):
     Intentionally omits ``from_attributes`` — constructed explicitly from
     ``VarianceResult`` dataclass fields, not via ORM ``model_validate``.
     """
+
     category: str
     budget_cents: int
     actual_cents: int
@@ -78,5 +80,6 @@ class VarianceCategoryResponse(BaseModel):
 
 class VarianceReportResponse(BaseModel):
     """Full variance report for a budget."""
+
     budget_id: UUID
     categories: list[VarianceCategoryResponse]

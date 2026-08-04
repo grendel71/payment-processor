@@ -3,6 +3,7 @@
 Both online and offline migrations target app.db.Base.metadata. We
 import every model module so all tables register before autogenerate.
 """
+
 from logging.config import fileConfig
 
 from sqlalchemy import engine_from_config, pool
