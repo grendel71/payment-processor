@@ -25,7 +25,7 @@ spec:
     image:
       repository: ghcr.io/grendel71/payment-processor
       pullPolicy: IfNotPresent
-      tag: "sha-7e286c6"
+      tag: "sha-d775a03"
 
     database:
       existingSecret:
