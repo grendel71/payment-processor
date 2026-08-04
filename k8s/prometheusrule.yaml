@@ -1,0 +1,60 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: finance-ops-alerts
+  namespace: paymentprocessor
+  labels:
+    app.kubernetes.io/name: paymentprocessor
+    app.kubernetes.io/component: monitoring
+    release: prometheus
+spec:
+  groups:
+    - name: finance-ops
+      rules:
+        # -------------------------------------------------------------------
+        # 1. CloseRunFailed — a close failure blocks month-end (page)
+        # -------------------------------------------------------------------
+        - alert: CloseRunFailed
+          expr: increase(close_runs_total{status="failed"}[1h]) > 0
+          for: 0m
+          labels:
+            severity: page
+          annotations:
+            summary: "Close run failed in the last hour"
+            description: >
+              At least one close run transitioned to `failed` status in the last hour.
+              Month-end is blocked until the failure is resolved and a new close run
+              is created for the affected period.
+            runbook_url: "https://github.com/grendel71/payment-processor/blob/main/docs/operations/alert-rules.md#1-closerunfailed"
+
+        # -------------------------------------------------------------------
+        # 2. UnmatchedBacklogHigh — finalize blocked at threshold (warning)
+        # -------------------------------------------------------------------
+        - alert: UnmatchedBacklogHigh
+          expr: close_unmatched_transactions > 5
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Unmatched transaction backlog exceeds threshold"
+            description: >
+              The number of unmatched transactions (gauge `close_unmatched_transactions`)
+              has been above the threshold of 5 for 30 minutes. Finalization is blocked
+              until the backlog is cleared.
+            runbook_url: "https://github.com/grendel71/payment-processor/blob/main/docs/operations/alert-rules.md#2-unmatchedbackloghigh"
+
+        # -------------------------------------------------------------------
+        # 3. CriticalVarianceSpike — budget blowout pattern (warning)
+        # -------------------------------------------------------------------
+        - alert: CriticalVarianceSpike
+          expr: increase(variance_alerts_total{severity="critical"}[24h]) > 3
+          for: 0m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Spike in critical variance alerts"
+            description: >
+              More than 3 budget categories were flagged with `critical` severity
+              variance (>25% deviation) in the last 24 hours. This may indicate a
+              systemic spending pattern change or data quality issue.
+            runbook_url: "https://github.com/grendel71/payment-processor/blob/main/docs/operations/alert-rules.md#3-criticalvariancespike"
