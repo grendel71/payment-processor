@@ -67,3 +67,15 @@
 - Plaid sync is a stub — real integration should add timeouts, retries, and credential rotation
 - No authentication middleware (design choice for current sprint scope)
 - CloseRun routes accept Idempotency-Key header but don't use it for idempotent deduplication
+
+### Fixes applied
+
+| Finding | Commit | Description |
+|---------|--------|-------------|
+| SEC-S2-01 | `5a99420` | Add `MaxBodySizeMiddleware` — rejects requests with `Content-Length > MAX_REQUEST_BODY_SIZE` (default 1 MB). Configurable via env var; set to 0 to disable. Test: `tests/test_body_size_limit.py` (5 tests) |
+| SEC-S2-02 | `3a6ccd9` | Add PostgreSQL trigger `pp_reject_reconciled_mutation()` on `transactions` table rejecting UPDATE/DELETE where `status = 'reconciled'`. Pending/unmatched rows remain mutable. Migration: `20260804_1e5e0d527bd2`. Test: `tests/test_transaction_immutability.py` (3 tests) |
+| SEC-S2-03 | `0cca046` | Set `X-Request-ID` response header in `RequestIDMiddleware`. Echoes client-supplied request IDs and returns auto-generated ones. Test: `tests/test_logging.py` (3 new tests) |
+
+### Final verification
+- Test suite: 255 passed, 0 failed, 2 warnings
+- Files changed: 7 (1 doc, 2 app source, 2 test files, 1 migration, 1 test extension)
