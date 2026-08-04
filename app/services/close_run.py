@@ -3,6 +3,7 @@
 The service does NOT commit. The caller (API route) owns the transaction
 boundary and calls session.commit().
 """
+
 import os
 from uuid import UUID, uuid4
 
@@ -105,7 +106,11 @@ class CloseRunService:
             close_run.status == CloseRunStatus.RECONCILING
             and to_status == CloseRunStatus.REVIEWING
         ):
-            count = unmatched_count if unmatched_count is not None else close_run.unmatched_count
+            count = (
+                unmatched_count
+                if unmatched_count is not None
+                else close_run.unmatched_count
+            )
             if count > self.CLOSE_UNMATCHED_THRESHOLD:
                 raise InvalidStateTransitionError(
                     payment_id=close_run_id,

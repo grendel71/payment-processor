@@ -1,4 +1,5 @@
 """Domain enums for the payments domain model."""
+
 from enum import Enum
 
 

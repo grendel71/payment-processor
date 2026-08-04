@@ -1,4 +1,5 @@
 """Tests for app.db._build_dsn env-var handling."""
+
 from app.db import _build_dsn, Base, engine, SessionLocal, get_db
 
 
@@ -14,13 +15,22 @@ def test_build_dsn_composes_from_pg_env_vars(monkeypatch) -> None:
     monkeypatch.setenv("POSTGRES_DB", "payments")
     monkeypatch.setenv("POSTGRES_HOST", "db.example.com")
     monkeypatch.setenv("POSTGRES_PORT", "6543")
-    assert _build_dsn() == "postgresql+psycopg2://alice:secret@db.example.com:6543/payments"
+    assert (
+        _build_dsn()
+        == "postgresql+psycopg2://alice:secret@db.example.com:6543/payments"
+    )
 
 
 def test_build_dsn_uses_dev_defaults_when_no_env(monkeypatch) -> None:
     # Strip every relevant env var to confirm defaults match .env.example
-    for k in ["DATABASE_URL", "POSTGRES_USER", "POSTGRES_PASSWORD",
-              "POSTGRES_DB", "POSTGRES_HOST", "POSTGRES_PORT"]:
+    for k in [
+        "DATABASE_URL",
+        "POSTGRES_USER",
+        "POSTGRES_PASSWORD",
+        "POSTGRES_DB",
+        "POSTGRES_HOST",
+        "POSTGRES_PORT",
+    ]:
         monkeypatch.delenv(k, raising=False)
     dsn = _build_dsn()
     assert dsn == "postgresql+psycopg2://pp:pp@localhost:5432/paymentprocessor"
@@ -45,6 +55,7 @@ def test_base_session_get_db_remain_available() -> None:
     # and get_db is a generator function suitable for FastAPI's dependency injection.
     import inspect
     from sqlalchemy.orm import DeclarativeBase
+
     assert issubclass(Base, DeclarativeBase)
     assert SessionLocal.kw["bind"] is engine
     assert SessionLocal.kw["expire_on_commit"] is False

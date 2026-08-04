@@ -5,6 +5,7 @@ PostgreSQL is the only supported backend. Dev-safe defaults in
 without env configured — production overrides via env vars or the
 `DATABASE_URL` shortcut.
 """
+
 import os
 from collections.abc import Generator
 

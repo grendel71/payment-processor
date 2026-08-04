@@ -5,6 +5,7 @@ Budget is the aggregate root; BudgetLine rows are owned children
 parent Budget transitions to finalized status (enforced at the
 service layer).
 """
+
 from datetime import date, datetime, timezone
 from uuid import UUID
 
@@ -66,7 +67,8 @@ class BudgetLine(Base):
     __table_args__ = (
         CheckConstraint("amount_cents > 0", name="ck_budget_lines_amount_positive"),
         UniqueConstraint(
-            "budget_id", "category",
+            "budget_id",
+            "category",
             name="uq_budget_lines_budget_category",
         ),
     )

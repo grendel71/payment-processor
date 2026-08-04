@@ -3,9 +3,10 @@
 Routes stay thin: parse request, call TransactionService, commit, serialize.
 All domain rules live in the service layer.
 """
+
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Response, status
+from fastapi import APIRouter, Response, status
 from sqlalchemy.orm import Session
 
 from app.api.deps import DbDep, IdempotencyKeyDep
@@ -15,7 +16,9 @@ from app.services.transaction import TransactionService
 router = APIRouter(prefix="/transactions", tags=["transactions"])
 
 
-@router.post("", response_model=TransactionResponse, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "", response_model=TransactionResponse, status_code=status.HTTP_201_CREATED
+)
 def create_transaction(
     payload: TransactionCreate,
     response: Response,
@@ -55,13 +58,14 @@ def sync_transactions(
     idempotency_key: str = IdempotencyKeyDep,
 ) -> SyncResponse:
     """Stub Plaid sync endpoint.
-    
+
     In production, would accept account_id in request body.
     For now, uses the default seeded account.
     """
     from uuid import UUID as _UUID
+
     default_account_id = _UUID("550e8400-e29b-41d4-a716-446655440001")
-    
+
     svc = TransactionService(db)
     result = svc.sync_transactions(
         account_id=default_account_id,

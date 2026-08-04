@@ -8,6 +8,7 @@ Mapped to HTTP statuses by the API layer:
   TransactionNotFoundError      -> 404
   AccountNotFoundError          -> 404
 """
+
 from uuid import UUID
 
 
@@ -59,9 +60,7 @@ class InvalidStateTransitionError(PaymentServiceError):
 
 class ConcurrencyError(PaymentServiceError):
     def __init__(self, payment_id: UUID) -> None:
-        super().__init__(
-            f"concurrent modification of payment {payment_id}; retry"
-        )
+        super().__init__(f"concurrent modification of payment {payment_id}; retry")
         self.payment_id = payment_id
 
 
@@ -99,7 +98,10 @@ class BudgetHasNoLinesError(PaymentServiceError):
 
 class ReconcileToleranceError(PaymentServiceError):
     """Raised when |txn.amount| - payment.amount > RECONCILE_TOLERANCE_CENTS."""
-    def __init__(self, txn_amount: int, payment_amount: int, tolerance_cents: int) -> None:
+
+    def __init__(
+        self, txn_amount: int, payment_amount: int, tolerance_cents: int
+    ) -> None:
         diff = abs(abs(txn_amount) - payment_amount)
         super().__init__(
             f"reconciliation tolerance exceeded: "
@@ -113,6 +115,7 @@ class ReconcileToleranceError(PaymentServiceError):
 
 class InsufficientHistoryError(PaymentServiceError):
     """Raised when transaction history lacks ≥ 30 distinct posted_at days for forecasting."""
+
     def __init__(self, distinct_days: int = 0) -> None:
         super().__init__(
             f"need ≥ 30 distinct days of transaction history for forecast, got {distinct_days}"

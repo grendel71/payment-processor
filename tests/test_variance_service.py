@@ -4,6 +4,7 @@ and VarianceAlert persistence.
 Tests call the service directly against the real test Postgres DB with
 actual Transaction/Budget/BudgetLine fixtures -- no mocks.
 """
+
 from datetime import date, datetime
 from decimal import Decimal
 from uuid import UUID, uuid4
@@ -20,7 +21,7 @@ from app.services.variance import VarianceService
 # ---------------------------------------------------------------------------
 # Test constants -- budget_cents=100_000 ($1,000.00) gives clean percentages
 # ---------------------------------------------------------------------------
-BUDGET_CENTS = 100_000       # $1,000.00
+BUDGET_CENTS = 100_000  # $1,000.00
 TEST_ACCOUNT_ID = UUID("550e8400-e29b-41d4-a716-446655440001")
 PERIOD_START = date(2026, 7, 1)
 PERIOD_END = date(2026, 9, 30)
@@ -118,9 +119,9 @@ class TestBudgetNoLines:
         _seed_account(db)
         # Create budget with empty lines list -- use repo directly
         # to bypass the API's non-empty-lines validation
-        budget = _create_budget(db, lines=[
-            {"category": "payroll", "amount_cents": BUDGET_CENTS}
-        ])
+        budget = _create_budget(
+            db, lines=[{"category": "payroll", "amount_cents": BUDGET_CENTS}]
+        )
         # Now remove the line to simulate a direct-DB edge case
         db.delete(budget.budget_lines[0])
         db.flush()
@@ -303,9 +304,9 @@ class TestUnbudgetedCategory:
         spend isn't a budget variance).
         """
         _seed_account(db)
-        budget = _create_budget(db, lines=[
-            {"category": "payroll", "amount_cents": BUDGET_CENTS}
-        ])
+        budget = _create_budget(
+            db, lines=[{"category": "payroll", "amount_cents": BUDGET_CENTS}]
+        )
         # Transaction in unbudgeted category
         _create_transaction(db, amount=-50_000, category="software")
 
@@ -344,11 +345,14 @@ class TestMultipleCategories:
     def test_mixed_categories_correct_flagging(self, db):
         """Multiple categories: each independently evaluated for variance."""
         _seed_account(db)
-        budget = _create_budget(db, lines=[
-            {"category": "payroll",  "amount_cents": BUDGET_CENTS},
-            {"category": "software", "amount_cents": BUDGET_CENTS},
-            {"category": "marketing", "amount_cents": BUDGET_CENTS},
-        ])
+        budget = _create_budget(
+            db,
+            lines=[
+                {"category": "payroll", "amount_cents": BUDGET_CENTS},
+                {"category": "software", "amount_cents": BUDGET_CENTS},
+                {"category": "marketing", "amount_cents": BUDGET_CENTS},
+            ],
+        )
         # payroll: exact match (not flagged)
         _create_transaction(db, amount=-100_000, category="payroll")
         # software: 20% over => flagged warning
@@ -380,21 +384,23 @@ class TestAlertPersistence:
     def test_alerts_persisted_for_flagged_only(self, db):
         """VarianceAlert rows are flushed for each flagged category, not unflagged."""
         _seed_account(db)
-        budget = _create_budget(db, lines=[
-            {"category": "payroll",  "amount_cents": BUDGET_CENTS},  # will match
-            {"category": "software", "amount_cents": BUDGET_CENTS},  # will flag
-        ])
-        _create_transaction(db, amount=-100_000, category="payroll")     # exact match
-        _create_transaction(db, amount=-130_000, category="software")    # 30% -> critical
+        budget = _create_budget(
+            db,
+            lines=[
+                {"category": "payroll", "amount_cents": BUDGET_CENTS},  # will match
+                {"category": "software", "amount_cents": BUDGET_CENTS},  # will flag
+            ],
+        )
+        _create_transaction(db, amount=-100_000, category="payroll")  # exact match
+        _create_transaction(db, amount=-130_000, category="software")  # 30% -> critical
 
         _run_calculate(db, budget.id)
 
         # Verify alerts were flushed to the session
         from app.models.variance_alert import VarianceAlert
+
         alerts = (
-            db.query(VarianceAlert)
-            .filter(VarianceAlert.budget_id == budget.id)
-            .all()
+            db.query(VarianceAlert).filter(VarianceAlert.budget_id == budget.id).all()
         )
 
         alert_categories = {a.category for a in alerts}
@@ -415,10 +421,9 @@ class TestAlertPersistence:
         _run_calculate(db, budget.id)
 
         from app.models.variance_alert import VarianceAlert
+
         count = (
-            db.query(VarianceAlert)
-            .filter(VarianceAlert.budget_id == budget.id)
-            .count()
+            db.query(VarianceAlert).filter(VarianceAlert.budget_id == budget.id).count()
         )
         assert count == 0
 
@@ -433,17 +438,23 @@ class TestPeriodFiltering:
         budget = _create_budget(db)
         # Inside period
         _create_transaction(
-            db, amount=-80_000, category="payroll",
+            db,
+            amount=-80_000,
+            category="payroll",
             posted_at=datetime(2026, 7, 15, 12, 0, 0),
         )
         # Outside period (before)
         _create_transaction(
-            db, amount=-50_000, category="payroll",
+            db,
+            amount=-50_000,
+            category="payroll",
             posted_at=datetime(2026, 6, 30, 23, 59, 59),
         )
         # Outside period (after)
         _create_transaction(
-            db, amount=-30_000, category="payroll",
+            db,
+            amount=-30_000,
+            category="payroll",
             posted_at=datetime(2026, 10, 1, 0, 0, 0),
         )
 
@@ -458,11 +469,15 @@ class TestPeriodFiltering:
         _seed_account(db)
         budget = _create_budget(db)
         _create_transaction(
-            db, amount=-30_000, category="payroll",
+            db,
+            amount=-30_000,
+            category="payroll",
             posted_at=datetime(2026, 7, 1, 0, 0, 0),  # period_start
         )
         _create_transaction(
-            db, amount=-50_000, category="payroll",
+            db,
+            amount=-50_000,
+            category="payroll",
             posted_at=datetime(2026, 9, 30, 23, 59, 59),  # period_end
         )
 

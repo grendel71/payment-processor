@@ -3,6 +3,7 @@
 Written by the variance analysis engine when the difference between
 expected (budget) and actual spending exceeds configured thresholds.
 """
+
 from datetime import datetime, timezone
 from decimal import Decimal
 from uuid import UUID
@@ -48,9 +49,7 @@ class VarianceAlert(Base):
     )
     actual_cents: Mapped[int] = mapped_column(Integer, nullable=False)
     budget_cents: Mapped[int] = mapped_column(Integer, nullable=False)
-    pct_variance: Mapped[Decimal] = mapped_column(
-        Numeric(6, 4), nullable=False
-    )
+    pct_variance: Mapped[Decimal] = mapped_column(Numeric(6, 4), nullable=False)
     created_at: Mapped[datetime] = mapped_column(default=_utcnow, nullable=False)
 
     budget: Mapped["Budget"] = relationship(back_populates="variance_alerts")  # noqa: F821

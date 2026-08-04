@@ -24,6 +24,7 @@ def _headers(key: str) -> dict[str, str]:
 def _seed_account(engine):
     """Ensure the default account exists."""
     from sqlalchemy import text
+
     with engine.connect() as conn:
         conn.execute(
             text(
@@ -44,6 +45,7 @@ def _seed_payment(
 ):
     """Insert a payment row directly into the test DB."""
     from sqlalchemy import text
+
     with engine.connect() as conn:
         conn.execute(
             text(
@@ -71,11 +73,21 @@ def _seed_transaction(
 ):
     """Insert a transaction row directly into the test DB."""
     from sqlalchemy import text
+
     with engine.connect() as conn:
         cols = [
-            "id", "account_id", "idempotency_key", "source", "external_id",
-            "amount", "currency", "category", "description", "status",
-            "posted_at", "created_at",
+            "id",
+            "account_id",
+            "idempotency_key",
+            "source",
+            "external_id",
+            "amount",
+            "currency",
+            "category",
+            "description",
+            "status",
+            "posted_at",
+            "created_at",
         ]
         vals = {
             "id": txn_id,
@@ -146,9 +158,12 @@ def test_match_happy_path(client, engine):
 
     # Verify DB state
     from sqlalchemy import text
+
     with engine.connect() as conn:
         row = conn.execute(
-            text("SELECT status, payment_id, matched_at FROM transactions WHERE id = :id"),
+            text(
+                "SELECT status, payment_id, matched_at FROM transactions WHERE id = :id"
+            ),
             {"id": txn_id},
         ).fetchone()
         assert row is not None
@@ -170,7 +185,14 @@ def test_match_already_reconciled_returns_409(client, engine):
     # Seed payments FIRST (FK constraint requires payment to exist before transaction references it)
     _seed_payment(engine, pmt_id_1, amount=450000)
     _seed_payment(engine, pmt_id_2, amount=450000)
-    _seed_transaction(engine, txn_id, amount=-450000, status="reconciled", payment_id=pmt_id_1, matched_at=now)
+    _seed_transaction(
+        engine,
+        txn_id,
+        amount=-450000,
+        status="reconciled",
+        payment_id=pmt_id_1,
+        matched_at=now,
+    )
 
     r = client.post(
         "/reconcile/match",
@@ -192,7 +214,14 @@ def test_match_idempotent_replay_returns_200(client, engine):
     now = datetime.now(timezone.utc).replace(tzinfo=None).isoformat()
     # Seed payment FIRST (FK constraint)
     _seed_payment(engine, pmt_id, amount=450000)
-    _seed_transaction(engine, txn_id, amount=-450000, status="reconciled", payment_id=pmt_id, matched_at=now)
+    _seed_transaction(
+        engine,
+        txn_id,
+        amount=-450000,
+        status="reconciled",
+        payment_id=pmt_id,
+        matched_at=now,
+    )
 
     r = client.post(
         "/reconcile/match",
@@ -280,6 +309,7 @@ def test_match_writes_audit_event(client, engine):
     assert r.status_code == 200
 
     from sqlalchemy import text
+
     with engine.connect() as conn:
         row = conn.execute(
             text(
@@ -307,14 +337,26 @@ def test_list_unmatched_returns_pending_in_period(client, engine):
     txn_3 = str(uuid4())
 
     # Pending in July → should be listed
-    _seed_transaction(engine, txn_1, amount=-100000, status="pending", posted_at="2026-07-05 00:00:00")
+    _seed_transaction(
+        engine, txn_1, amount=-100000, status="pending", posted_at="2026-07-05 00:00:00"
+    )
     # Pending in July → should be listed
-    _seed_transaction(engine, txn_2, amount=-200000, status="pending", posted_at="2026-07-31 23:59:59")
+    _seed_transaction(
+        engine, txn_2, amount=-200000, status="pending", posted_at="2026-07-31 23:59:59"
+    )
     # Reconciled in July → should NOT be listed
     now = datetime.now(timezone.utc).replace(tzinfo=None).isoformat()
     pmt_id = str(uuid4())
     _seed_payment(engine, pmt_id, amount=200000)
-    _seed_transaction(engine, txn_3, amount=-200000, status="reconciled", posted_at="2026-07-15 00:00:00", payment_id=pmt_id, matched_at=now)
+    _seed_transaction(
+        engine,
+        txn_3,
+        amount=-200000,
+        status="reconciled",
+        posted_at="2026-07-15 00:00:00",
+        payment_id=pmt_id,
+        matched_at=now,
+    )
 
     r = client.get("/reconcile/unmatched?period=2026-07")
     assert r.status_code == 200, f"unexpected {r.status_code}: {r.text}"

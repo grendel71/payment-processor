@@ -19,6 +19,7 @@ Two public methods:
   - ``create_forecast(idempotency_key, horizon_days)`` — API-facing
     (idempotency check + generate + audit event, returns (Forecast, bool)).
 """
+
 from datetime import timedelta
 from uuid import uuid4
 
@@ -58,7 +59,10 @@ class ForecastService:
     # Core projection (internal / programmatic use, no idempotency check)
     # ------------------------------------------------------------------
     def generate_forecast(
-        self, horizon_days: int, *, idempotency_key: str | None = None,
+        self,
+        horizon_days: int,
+        *,
+        idempotency_key: str | None = None,
     ) -> Forecast:
         """Generate a rolling-average forecast and persist it.
 
@@ -73,12 +77,9 @@ class ForecastService:
                 dates exist in the transaction history (including 0).
         """
         # 1. Guard: count distinct posted_at dates
-        distinct_days: int = (
-            self._session.query(
-                func.count(func.distinct(func.date(Transaction.posted_at)))
-            )
-            .scalar()
-        )
+        distinct_days: int = self._session.query(
+            func.count(func.distinct(func.date(Transaction.posted_at)))
+        ).scalar()
         if distinct_days < self.MIN_DISTINCT_DAYS:
             raise InsufficientHistoryError(distinct_days)
 
@@ -105,10 +106,9 @@ class ForecastService:
         )
 
         # 4. Current balance = sum of ALL transaction amounts
-        current_balance: int = (
-            self._session.query(func.coalesce(func.sum(Transaction.amount), 0))
-            .scalar()
-        )
+        current_balance: int = self._session.query(
+            func.coalesce(func.sum(Transaction.amount), 0)
+        ).scalar()
 
         # 5. Compute daily net average and projection
         daily_net_avg: int = int(window_sum / self.WINDOW_DAYS)
@@ -127,7 +127,9 @@ class ForecastService:
     # API-facing (idempotency check + audit event)
     # ------------------------------------------------------------------
     def create_forecast(
-        self, idempotency_key: str, horizon_days: int,
+        self,
+        idempotency_key: str,
+        horizon_days: int,
     ) -> tuple[Forecast, bool]:
         """Create or replay a forecast with idempotency guard and audit.
 
@@ -150,7 +152,8 @@ class ForecastService:
 
         # Generate and persist
         forecast = self.generate_forecast(
-            horizon_days=horizon_days, idempotency_key=idempotency_key,
+            horizon_days=horizon_days,
+            idempotency_key=idempotency_key,
         )
 
         # Audit

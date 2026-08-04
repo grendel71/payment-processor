@@ -1,4 +1,5 @@
 """Budget repository: data access for the Budget aggregate."""
+
 from datetime import date
 from uuid import UUID, uuid4
 

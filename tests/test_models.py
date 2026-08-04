@@ -1,5 +1,6 @@
 """Tests for ORM models: table creation, columns, constraints, FKs."""
-from datetime import datetime, timezone
+
+from datetime import timezone
 from uuid import uuid4
 
 from sqlalchemy import inspect
@@ -65,7 +66,8 @@ def test_ledger_entry_fk_and_columns(engine) -> None:
     assert {"id", "payment_id", "entry_type", "amount", "created_at"}.issubset(cols)
     fks = inspect(engine).get_foreign_keys("ledger_entries")
     assert any(
-        fk["referred_table"] == "payments" and fk["constrained_columns"] == ["payment_id"]
+        fk["referred_table"] == "payments"
+        and fk["constrained_columns"] == ["payment_id"]
         for fk in fks
     )
 
@@ -75,7 +77,8 @@ def test_audit_event_fk_and_columns(engine) -> None:
     assert {"id", "payment_id", "event_type", "payload", "created_at"}.issubset(cols)
     fks = inspect(engine).get_foreign_keys("audit_events")
     assert any(
-        fk["referred_table"] == "payments" and fk["constrained_columns"] == ["payment_id"]
+        fk["referred_table"] == "payments"
+        and fk["constrained_columns"] == ["payment_id"]
         for fk in fks
     )
 
@@ -274,7 +277,9 @@ def test_transaction_matched_at_column(engine) -> None:
     assert matched_at_col is not None, "matched_at column missing from transactions"
     assert matched_at_col["nullable"] is True, "matched_at should be nullable"
     type_str = str(matched_at_col["type"]).upper()
-    assert "DATETIME" in type_str or "TIMESTAMP" in type_str, f"expected DateTime/Timestamp, got {type_str}"
+    assert "DATETIME" in type_str or "TIMESTAMP" in type_str, (
+        f"expected DateTime/Timestamp, got {type_str}"
+    )
 
 
 # ---------------------------------------------------------------------
@@ -284,7 +289,14 @@ def test_transaction_matched_at_column(engine) -> None:
 
 def test_budget_columns(engine) -> None:
     cols = {c["name"] for c in inspect(engine).get_columns("budgets")}
-    assert {"id", "period_start", "period_end", "idempotency_key", "status", "created_at"}.issubset(cols)
+    assert {
+        "id",
+        "period_start",
+        "period_end",
+        "idempotency_key",
+        "status",
+        "created_at",
+    }.issubset(cols)
 
 
 def test_budget_line_columns_and_fk(engine) -> None:
@@ -292,8 +304,7 @@ def test_budget_line_columns_and_fk(engine) -> None:
     assert {"id", "budget_id", "category", "amount_cents"}.issubset(cols)
     fks = inspect(engine).get_foreign_keys("budget_lines")
     assert any(
-        fk["referred_table"] == "budgets"
-        and fk["constrained_columns"] == ["budget_id"]
+        fk["referred_table"] == "budgets" and fk["constrained_columns"] == ["budget_id"]
         for fk in fks
     )
 
@@ -301,7 +312,9 @@ def test_budget_line_columns_and_fk(engine) -> None:
 def test_budget_line_amount_check_constraint(engine) -> None:
     checks = inspect(engine).get_check_constraints("budget_lines")
     # The CheckConstraint is named at least on PG; verify one exists on amount_cents
-    assert len(checks) >= 1, f"expected at least 1 check constraint on budget_lines, got {checks}"
+    assert len(checks) >= 1, (
+        f"expected at least 1 check constraint on budget_lines, got {checks}"
+    )
 
 
 def test_budget_line_fk_ondelete_cascade(engine) -> None:
@@ -328,8 +341,7 @@ def test_variance_alert_columns_and_fk(engine) -> None:
     }.issubset(cols)
     fks = inspect(engine).get_foreign_keys("variance_alerts")
     assert any(
-        fk["referred_table"] == "budgets"
-        and fk["constrained_columns"] == ["budget_id"]
+        fk["referred_table"] == "budgets" and fk["constrained_columns"] == ["budget_id"]
         for fk in fks
     )
 
@@ -501,7 +513,13 @@ def test_budget_created_at_defaults(db) -> None:
 def test_forecast_columns(engine) -> None:
     cols = list(inspect(engine).get_columns("forecasts"))
     col_names = {c["name"] for c in cols}
-    assert {"id", "horizon_days", "projected_balance_cents", "assumptions", "created_at"}.issubset(col_names)
+    assert {
+        "id",
+        "horizon_days",
+        "projected_balance_cents",
+        "assumptions",
+        "created_at",
+    }.issubset(col_names)
     # Verify assumptions is JSONB type
     assumptions_col = next(c for c in cols if c["name"] == "assumptions")
     type_name = str(assumptions_col["type"]).upper()

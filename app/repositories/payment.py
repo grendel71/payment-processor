@@ -1,4 +1,5 @@
 """Payment repository: data access for the Payment aggregate root."""
+
 from uuid import UUID
 
 from sqlalchemy import update

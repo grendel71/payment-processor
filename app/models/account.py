@@ -1,4 +1,5 @@
 """Account ORM model."""
+
 from uuid import UUID
 from sqlalchemy import String
 from sqlalchemy import Uuid as SA_UUID

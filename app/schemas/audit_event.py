@@ -1,4 +1,5 @@
 """Pydantic schema for audit event responses."""
+
 from datetime import datetime
 from typing import Any
 from uuid import UUID

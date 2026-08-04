@@ -3,9 +3,10 @@
 Routes stay thin: parse request, call PaymentService, commit, serialize.
 All domain rules live in the service layer.
 """
+
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Response, status
+from fastapi import APIRouter, Response, status
 from sqlalchemy.orm import Session
 
 from app.api.deps import DbDep, IdempotencyKeyDep

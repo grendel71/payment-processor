@@ -3,6 +3,7 @@
 The service does NOT commit. The caller (API route) owns the transaction
 boundary and calls session.commit() once the service call returns.
 """
+
 from datetime import datetime, timezone
 from uuid import UUID, uuid4
 

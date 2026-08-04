@@ -3,9 +3,10 @@
 Routes stay thin: parse request, call ReconcileService, commit, serialize.
 All domain rules live in the service layer.
 """
+
 from datetime import date
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Query
 from sqlalchemy.orm import Session
 
 from app.api.deps import DbDep, IdempotencyKeyDep
@@ -51,6 +52,7 @@ def list_unmatched(
     else:
         period_end = date(year_int, month_int + 1, 1).replace(day=1)
         from datetime import timedelta
+
         period_end = period_end - timedelta(days=1)
 
     svc = ReconcileService(db)

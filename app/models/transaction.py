@@ -1,6 +1,6 @@
 """Transaction ORM model."""
+
 from datetime import datetime, timezone
-from typing import Optional
 from uuid import UUID
 from sqlalchemy import Enum as SAEnum, ForeignKey, Integer, String, UniqueConstraint
 from sqlalchemy import Uuid as SA_UUID
@@ -25,11 +25,18 @@ class Transaction(Base):
 
     id: Mapped[UUID] = mapped_column(SA_UUID(as_uuid=True), primary_key=True)
     account_id: Mapped[UUID] = mapped_column(
-        SA_UUID(as_uuid=True), ForeignKey("accounts.id", ondelete="RESTRICT"), nullable=False, index=True
+        SA_UUID(as_uuid=True),
+        ForeignKey("accounts.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
     )
     idempotency_key: Mapped[str] = mapped_column(String(64), nullable=False)
     source: Mapped[TransactionSource] = mapped_column(
-        SAEnum(TransactionSource, name="transaction_source", values_callable=lambda e: [m.value for m in e]),
+        SAEnum(
+            TransactionSource,
+            name="transaction_source",
+            values_callable=lambda e: [m.value for m in e],
+        ),
         nullable=False,
     )
     external_id: Mapped[str] = mapped_column(String(255), nullable=False)
@@ -38,12 +45,20 @@ class Transaction(Base):
     category: Mapped[str] = mapped_column(String(64), nullable=False)
     description: Mapped[str | None] = mapped_column(String(512), nullable=True)
     status: Mapped[TransactionStatus] = mapped_column(
-        SAEnum(TransactionStatus, name="transaction_status", values_callable=lambda e: [m.value for m in e]),
-        nullable=False, default=TransactionStatus.PENDING,
+        SAEnum(
+            TransactionStatus,
+            name="transaction_status",
+            values_callable=lambda e: [m.value for m in e],
+        ),
+        nullable=False,
+        default=TransactionStatus.PENDING,
     )
     posted_at: Mapped[datetime] = mapped_column(nullable=False)
     created_at: Mapped[datetime] = mapped_column(default=_utcnow, nullable=False)
     payment_id: Mapped[UUID | None] = mapped_column(
-        SA_UUID(as_uuid=True), ForeignKey("payments.id", ondelete="SET NULL"), nullable=True, index=True
+        SA_UUID(as_uuid=True),
+        ForeignKey("payments.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
     )
     matched_at: Mapped[datetime | None] = mapped_column(nullable=True, default=None)

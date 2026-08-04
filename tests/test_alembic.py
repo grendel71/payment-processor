@@ -6,9 +6,6 @@ point in the refactor; the conftest is rewritten in Task 5 to wire them
 to the dockerized PG. This file deliberately uses fixtures that do not
 exist yet, so it imports-fails until Task 5 lands.
 """
-import pytest
-
-from app.db import Base
 
 
 def test_alembic_upgrade_head_creates_all_tables(engine) -> None:
@@ -53,9 +50,9 @@ def test_alembic_creates_settlement_payment_unique_constraint(engine) -> None:
     from sqlalchemy import inspect
 
     uniques = inspect(engine).get_unique_constraints("settlement_payments")
-    assert any(
-        "payment_id" in u["column_names"] for u in uniques
-    ), "expected unique constraint on settlement_payments(payment_id)"
+    assert any("payment_id" in u["column_names"] for u in uniques), (
+        "expected unique constraint on settlement_payments(payment_id)"
+    )
 
 
 def test_alembic_creates_indexes(engine) -> None:

@@ -23,6 +23,7 @@ Thresholds (canonical from finance-domain spec):
               warning  when 0.15 <= pct_variance <= 0.25
               critical when pct_variance > 0.25
 """
+
 from dataclasses import dataclass
 from decimal import Decimal
 from uuid import UUID
@@ -39,10 +40,11 @@ from app.services.exceptions import BudgetHasNoLinesError, BudgetNotFoundError
 @dataclass
 class VarianceResult:
     """Single category variance result, consumed by Task 4's API route."""
+
     category: str
     budget_cents: int
     actual_cents: int
-    pct_variance: Decimal       # e.g. Decimal('0.101') for 10.1%
+    pct_variance: Decimal  # e.g. Decimal('0.101') for 10.1%
     severity: VarianceSeverity | None  # None if not flagged
     flagged: bool
 
@@ -94,9 +96,9 @@ class VarianceService:
         actuals_by_category: dict[str, int] = {}
         for txn in transactions:
             if txn.amount < 0:  # outflow only
-                actuals_by_category[txn.category] = (
-                    actuals_by_category.get(txn.category, 0) + abs(txn.amount)
-                )
+                actuals_by_category[txn.category] = actuals_by_category.get(
+                    txn.category, 0
+                ) + abs(txn.amount)
 
         results: list[VarianceResult] = []
         for line in budget.budget_lines:
@@ -104,9 +106,8 @@ class VarianceService:
             budget_cents = line.amount_cents
             actual_cents = actuals_by_category.get(category, 0)
 
-            pct_variance = (
-                Decimal(abs(actual_cents - budget_cents))
-                / Decimal(budget_cents)
+            pct_variance = Decimal(abs(actual_cents - budget_cents)) / Decimal(
+                budget_cents
             )
 
             flagged = pct_variance > Decimal("0.10")
@@ -130,13 +131,15 @@ class VarianceService:
                     pct_variance=pct_variance,
                 )
 
-            results.append(VarianceResult(
-                category=category,
-                budget_cents=budget_cents,
-                actual_cents=actual_cents,
-                pct_variance=pct_variance,
-                severity=severity,
-                flagged=flagged,
-            ))
+            results.append(
+                VarianceResult(
+                    category=category,
+                    budget_cents=budget_cents,
+                    actual_cents=actual_cents,
+                    pct_variance=pct_variance,
+                    severity=severity,
+                    flagged=flagged,
+                )
+            )
 
         return results

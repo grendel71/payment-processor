@@ -2,12 +2,12 @@
 
 Tests call the service directly against the real test Postgres DB -- no mocks.
 """
-from uuid import UUID, uuid4
+
+from uuid import uuid4
 
 import pytest
 
 from app.models.enums import AuditEventType, CloseRunStatus
-from app.repositories.audit_event import AuditEventRepository
 from app.repositories.close_run import CloseRunRepository
 from app.services.close_run import CloseRunService
 from app.services.exceptions import CloseRunNotFoundError, InvalidStateTransitionError
@@ -28,6 +28,7 @@ class TestCreateCloseRun:
 
         # Verify audit events for both transitions
         from app.models.audit_event import AuditEvent
+
         events = (
             db.query(AuditEvent)
             .filter(
@@ -75,10 +76,10 @@ class TestLegalTransitions:
             status=CloseRunStatus.OPEN,
             unmatched_count=0,
         )
-        
+
         service = CloseRunService(db)
         updated = service.transition(close_run.id, CloseRunStatus.RECONCILING)
-        
+
         assert updated.status == CloseRunStatus.RECONCILING
 
     def test_reconciling_to_reviewing_under_threshold(self, db):
@@ -90,10 +91,12 @@ class TestLegalTransitions:
             status=CloseRunStatus.RECONCILING,
             unmatched_count=4,
         )
-        
+
         service = CloseRunService(db)
-        updated = service.transition(close_run.id, CloseRunStatus.REVIEWING, unmatched_count=4)
-        
+        updated = service.transition(
+            close_run.id, CloseRunStatus.REVIEWING, unmatched_count=4
+        )
+
         assert updated.status == CloseRunStatus.REVIEWING
         assert updated.unmatched_count == 4
 
@@ -106,10 +109,12 @@ class TestLegalTransitions:
             status=CloseRunStatus.RECONCILING,
             unmatched_count=5,
         )
-        
+
         service = CloseRunService(db)
-        updated = service.transition(close_run.id, CloseRunStatus.REVIEWING, unmatched_count=5)
-        
+        updated = service.transition(
+            close_run.id, CloseRunStatus.REVIEWING, unmatched_count=5
+        )
+
         assert updated.status == CloseRunStatus.REVIEWING
 
     def test_reconciling_to_failed(self, db):
@@ -121,10 +126,10 @@ class TestLegalTransitions:
             status=CloseRunStatus.RECONCILING,
             unmatched_count=10,
         )
-        
+
         service = CloseRunService(db)
         updated = service.transition(close_run.id, CloseRunStatus.FAILED)
-        
+
         assert updated.status == CloseRunStatus.FAILED
 
     def test_reviewing_to_finalized(self, db):
@@ -136,10 +141,10 @@ class TestLegalTransitions:
             status=CloseRunStatus.REVIEWING,
             unmatched_count=2,
         )
-        
+
         service = CloseRunService(db)
         updated = service.transition(close_run.id, CloseRunStatus.FINALIZED)
-        
+
         assert updated.status == CloseRunStatus.FINALIZED
 
     def test_reviewing_to_failed(self, db):
@@ -151,10 +156,10 @@ class TestLegalTransitions:
             status=CloseRunStatus.REVIEWING,
             unmatched_count=1,
         )
-        
+
         service = CloseRunService(db)
         updated = service.transition(close_run.id, CloseRunStatus.FAILED)
-        
+
         assert updated.status == CloseRunStatus.FAILED
 
 
@@ -171,11 +176,11 @@ class TestIllegalTransitions:
             status=CloseRunStatus.OPEN,
             unmatched_count=0,
         )
-        
+
         service = CloseRunService(db)
         with pytest.raises(InvalidStateTransitionError) as exc_info:
             service.transition(close_run.id, CloseRunStatus.FINALIZED)
-        
+
         assert exc_info.value.current == CloseRunStatus.OPEN.value
         assert CloseRunStatus.FINALIZED.value in exc_info.value.attempted
 
@@ -188,11 +193,11 @@ class TestIllegalTransitions:
             status=CloseRunStatus.FINALIZED,
             unmatched_count=0,
         )
-        
+
         service = CloseRunService(db)
         with pytest.raises(InvalidStateTransitionError) as exc_info:
             service.transition(close_run.id, CloseRunStatus.REVIEWING)
-        
+
         assert exc_info.value.current == CloseRunStatus.FINALIZED.value
 
     def test_failed_to_reconciling_is_illegal(self, db):
@@ -204,11 +209,11 @@ class TestIllegalTransitions:
             status=CloseRunStatus.FAILED,
             unmatched_count=20,
         )
-        
+
         service = CloseRunService(db)
         with pytest.raises(InvalidStateTransitionError) as exc_info:
             service.transition(close_run.id, CloseRunStatus.RECONCILING)
-        
+
         assert exc_info.value.current == CloseRunStatus.FAILED.value
 
 
@@ -225,14 +230,19 @@ class TestThresholdGate:
             status=CloseRunStatus.RECONCILING,
             unmatched_count=6,
         )
-        
+
         service = CloseRunService(db)
         with pytest.raises(InvalidStateTransitionError) as exc_info:
-            service.transition(close_run.id, CloseRunStatus.REVIEWING, unmatched_count=6)
-        
+            service.transition(
+                close_run.id, CloseRunStatus.REVIEWING, unmatched_count=6
+            )
+
         # Error message should indicate threshold gate
         assert "6" in str(exc_info.value)
-        assert "threshold" in str(exc_info.value).lower() or "unmatched" in str(exc_info.value).lower()
+        assert (
+            "threshold" in str(exc_info.value).lower()
+            or "unmatched" in str(exc_info.value).lower()
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -248,13 +258,13 @@ class TestAuditEvents:
             status=CloseRunStatus.RECONCILING,
             unmatched_count=3,
         )
-        
+
         service = CloseRunService(db)
         service.transition(close_run.id, CloseRunStatus.REVIEWING, unmatched_count=3)
-        
+
         # Query audit events
-        audit_repo = AuditEventRepository(db)
         from app.models.audit_event import AuditEvent
+
         events = (
             db.query(AuditEvent)
             .filter(
@@ -264,7 +274,7 @@ class TestAuditEvents:
             )
             .all()
         )
-        
+
         assert len(events) >= 1
         # Check payload contains from/to
         event = events[-1]  # most recent
@@ -280,9 +290,10 @@ class TestPeriodUniqueness:
         """Cannot create two close runs for the same period."""
         service = CloseRunService(db)
         service.create_close_run(period="2027-09", unmatched_count=2)
-        
+
         # Attempt to create another for same period
         from sqlalchemy.exc import IntegrityError
+
         with pytest.raises(IntegrityError):
             service.create_close_run(period="2027-09", unmatched_count=1)
 
@@ -295,16 +306,16 @@ class TestCloseRunNotFound:
         """Service raises CloseRunNotFoundError when close run does not exist."""
         service = CloseRunService(db)
         fake_id = uuid4()
-        
+
         with pytest.raises(CloseRunNotFoundError) as exc_info:
             service.get_close_run(fake_id)
-        
+
         assert exc_info.value.close_run_id == fake_id
 
     def test_transition_raises_for_nonexistent_id(self, db):
         """Transition raises CloseRunNotFoundError when close run does not exist."""
         service = CloseRunService(db)
         fake_id = uuid4()
-        
+
         with pytest.raises(CloseRunNotFoundError):
             service.transition(fake_id, CloseRunStatus.REVIEWING)

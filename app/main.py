@@ -1,4 +1,5 @@
 """FastAPI application factory and lifespan."""
+
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -71,7 +72,9 @@ def create_app() -> FastAPI:
         return JSONResponse(status_code=409, content={"detail": str(exc)})
 
     @app.exception_handler(TransactionNotFoundError)
-    async def _transaction_not_found(_: Request, exc: TransactionNotFoundError) -> JSONResponse:
+    async def _transaction_not_found(
+        _: Request, exc: TransactionNotFoundError
+    ) -> JSONResponse:
         return JSONResponse(status_code=404, content={"detail": str(exc)})
 
     @app.exception_handler(AccountNotFoundError)
@@ -83,7 +86,9 @@ def create_app() -> FastAPI:
         return JSONResponse(status_code=404, content={"detail": str(exc)})
 
     @app.exception_handler(BudgetPeriodInvalidError)
-    async def _budget_period_invalid(_: Request, exc: BudgetPeriodInvalidError) -> JSONResponse:
+    async def _budget_period_invalid(
+        _: Request, exc: BudgetPeriodInvalidError
+    ) -> JSONResponse:
         return JSONResponse(status_code=400, content={"detail": str(exc)})
 
     @app.exception_handler(DuplicateBudgetError)
@@ -91,19 +96,27 @@ def create_app() -> FastAPI:
         return JSONResponse(status_code=409, content={"detail": str(exc)})
 
     @app.exception_handler(ReconcileToleranceError)
-    async def _reconcile_tolerance(_: Request, exc: ReconcileToleranceError) -> JSONResponse:
+    async def _reconcile_tolerance(
+        _: Request, exc: ReconcileToleranceError
+    ) -> JSONResponse:
         return JSONResponse(status_code=422, content={"detail": str(exc)})
 
     @app.exception_handler(CloseRunNotFoundError)
-    async def _close_run_not_found(_: Request, exc: CloseRunNotFoundError) -> JSONResponse:
+    async def _close_run_not_found(
+        _: Request, exc: CloseRunNotFoundError
+    ) -> JSONResponse:
         return JSONResponse(status_code=404, content={"detail": str(exc)})
 
     @app.exception_handler(InsufficientHistoryError)
-    async def _insufficient_history(_: Request, exc: InsufficientHistoryError) -> JSONResponse:
+    async def _insufficient_history(
+        _: Request, exc: InsufficientHistoryError
+    ) -> JSONResponse:
         return JSONResponse(status_code=400, content={"detail": str(exc)})
 
     @app.exception_handler(ForecastNotFoundError)
-    async def _forecast_not_found(_: Request, exc: ForecastNotFoundError) -> JSONResponse:
+    async def _forecast_not_found(
+        _: Request, exc: ForecastNotFoundError
+    ) -> JSONResponse:
         return JSONResponse(status_code=404, content={"detail": str(exc)})
 
     return app

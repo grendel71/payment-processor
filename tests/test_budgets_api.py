@@ -251,6 +251,7 @@ def test_budget_creation_writes_correct_audit_event_type(client):
     # Query the audit_events table directly via the test engine
     # (the client fixture has already monkeypatched app.db to use the test engine)
     from app import db as db_module
+
     with db_module.SessionLocal() as db:
         row = db.execute(
             text(
@@ -462,7 +463,9 @@ def test_variance_category_within_threshold(client, engine, seed_account_for_var
         assert cat["pct_variance"] == pytest.approx(0.0, abs=0.001)
 
 
-def test_variance_response_shape_matches_spec(client, engine, seed_account_for_variance):
+def test_variance_response_shape_matches_spec(
+    client, engine, seed_account_for_variance
+):
     """Every category entry has all 6 required fields with correct types."""
     r = _create(client, "k-var-shape")
     assert r.status_code == 201
@@ -486,7 +489,14 @@ def test_variance_response_shape_matches_spec(client, engine, seed_account_for_v
 
     assert isinstance(body["budget_id"], str)
     for cat in body["categories"]:
-        required_keys = {"category", "budget_cents", "actual_cents", "pct_variance", "severity", "flagged"}
+        required_keys = {
+            "category",
+            "budget_cents",
+            "actual_cents",
+            "pct_variance",
+            "severity",
+            "flagged",
+        }
         assert required_keys <= set(cat.keys()), f"Missing keys in {cat['category']}"
         assert isinstance(cat["category"], str)
         assert isinstance(cat["budget_cents"], int)

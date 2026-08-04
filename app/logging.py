@@ -3,6 +3,7 @@
 Emits JSON-formatted logs with request_id correlation. Never logs
 request bodies or payment amounts — those are payment-sensitive.
 """
+
 import datetime
 import logging
 import uuid

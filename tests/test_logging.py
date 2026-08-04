@@ -1,5 +1,4 @@
 """Tests for structured JSON logging."""
-import logging
 
 import structlog
 

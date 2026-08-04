@@ -98,7 +98,9 @@ def _seed_transactions(engine, txn_records: list[dict]):
 # ---------------------------------------------------------------------------
 # POST /variance/analyze  —  happy path: hypothesis generated per flagged category
 # ---------------------------------------------------------------------------
-def test_analyze_hypothesis_per_flagged_category(client, engine, seed_account_for_variance):
+def test_analyze_hypothesis_per_flagged_category(
+    client, engine, seed_account_for_variance
+):
     """Each flagged category gets a hypothesis; unflagged categories get none."""
     budget = _create_budget(client, "k-analyze-1")
     budget_id = budget["id"]
@@ -162,7 +164,9 @@ def test_analyze_hypothesis_per_flagged_category(client, engine, seed_account_fo
     assert "no outflow" in sw_hyp.lower()
 
 
-def test_analyze_audit_event_written_per_flag(client, engine, seed_account_for_variance):
+def test_analyze_audit_event_written_per_flag(
+    client, engine, seed_account_for_variance
+):
     """Each flagged category writes one AuditEvent with event_type='variance_analysis'."""
     from sqlalchemy import text
 
@@ -258,7 +262,9 @@ def test_analyze_404_budget_has_no_lines(client, engine, seed_account_for_varian
 # ---------------------------------------------------------------------------
 # Idempotency: same key, same body → 200 replay, no duplicate AuditEvents
 # ---------------------------------------------------------------------------
-def test_idempotent_replay_same_key_same_body_returns_200(client, engine, seed_account_for_variance):
+def test_idempotent_replay_same_key_same_body_returns_200(
+    client, engine, seed_account_for_variance
+):
     """Same idempotency key + same body returns 200 without creating duplicate AuditEvent rows."""
     budget = _create_budget(client, "k-idem-replay")
     budget_id = budget["id"]
@@ -316,7 +322,9 @@ def test_idempotent_replay_same_key_same_body_returns_200(client, engine, seed_a
 # ---------------------------------------------------------------------------
 # Idempotency: same key, different body (different budget_id) → 409
 # ---------------------------------------------------------------------------
-def test_idempotent_replay_same_key_different_body_returns_409(client, engine, seed_account_for_variance):
+def test_idempotent_replay_same_key_different_body_returns_409(
+    client, engine, seed_account_for_variance
+):
     """Same idempotency key with different budget_id returns 409 Conflict."""
     budget1 = _create_budget(client, "k-idem-conflict-1")
     budget2 = _create_budget(
@@ -358,7 +366,9 @@ def test_idempotent_replay_same_key_different_body_returns_409(client, engine, s
 # ---------------------------------------------------------------------------
 # Missing Idempotency-Key → 422
 # ---------------------------------------------------------------------------
-def test_analyze_missing_idempotency_key_returns_422(client, engine, seed_account_for_variance):
+def test_analyze_missing_idempotency_key_returns_422(
+    client, engine, seed_account_for_variance
+):
     """POST without Idempotency-Key header returns 422."""
     budget = _create_budget(client, "k-no-key")
     r = client.post(
@@ -418,7 +428,9 @@ def test_analyze_response_shape_matches_spec(client, engine, seed_account_for_va
 # ---------------------------------------------------------------------------
 # No flagged categories → empty alerts
 # ---------------------------------------------------------------------------
-def test_analyze_no_flagged_categories_returns_empty_alerts(client, engine, seed_account_for_variance):
+def test_analyze_no_flagged_categories_returns_empty_alerts(
+    client, engine, seed_account_for_variance
+):
     """If no categories exceed threshold, alerts list is empty."""
     budget = _create_budget(client, "k-no-flag")
     budget_id = budget["id"]
@@ -515,14 +527,18 @@ def test_hypothesis_cites_top_3_transactions(client, engine, seed_account_for_va
     hypothesis = r.json()["alerts"][0]["hypothesis"]
 
     # The hypothesis should mention the top transactions but NOT the 4th small one
-    assert "Jul 15" in hypothesis or "07-15" in hypothesis or "2026-07-15" in hypothesis, \
-        f"Expected top transaction Jul 15 to be cited in: {hypothesis}"
-    assert "Jul 16" in hypothesis or "07-16" in hypothesis or "2026-07-16" in hypothesis, \
-        f"Expected second transaction Jul 16 to be cited in: {hypothesis}"
-    assert "Jul 17" in hypothesis or "07-17" in hypothesis or "2026-07-17" in hypothesis, \
-        f"Expected third transaction Jul 17 to be cited in: {hypothesis}"
-    assert "Jul 18" not in hypothesis, \
+    assert (
+        "Jul 15" in hypothesis or "07-15" in hypothesis or "2026-07-15" in hypothesis
+    ), f"Expected top transaction Jul 15 to be cited in: {hypothesis}"
+    assert (
+        "Jul 16" in hypothesis or "07-16" in hypothesis or "2026-07-16" in hypothesis
+    ), f"Expected second transaction Jul 16 to be cited in: {hypothesis}"
+    assert (
+        "Jul 17" in hypothesis or "07-17" in hypothesis or "2026-07-17" in hypothesis
+    ), f"Expected third transaction Jul 17 to be cited in: {hypothesis}"
+    assert "Jul 18" not in hypothesis, (
         f"4th transaction should NOT be cited, but found 'Jul 18' in: {hypothesis}"
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -563,8 +579,10 @@ def test_hypothesis_recurring_vs_isolated(client, engine, seed_account_for_varia
     )
     assert r.status_code == 200
     hypothesis_isolated = r.json()["alerts"][0]["hypothesis"]
-    assert "isolated" in hypothesis_isolated.lower() or "one-time" in hypothesis_isolated.lower(), \
-        f"Expected isolated/one-time in hypothesis but got: {hypothesis_isolated}"
+    assert (
+        "isolated" in hypothesis_isolated.lower()
+        or "one-time" in hypothesis_isolated.lower()
+    ), f"Expected isolated/one-time in hypothesis but got: {hypothesis_isolated}"
 
     # Case B: add 2 more transactions so total = 4 → recurring
     # (budget was already analyzed, so for the next case, create a new budget)
@@ -614,5 +632,6 @@ def test_hypothesis_recurring_vs_isolated(client, engine, seed_account_for_varia
     )
     assert r2.status_code == 200
     hypothesis_recurring = r2.json()["alerts"][0]["hypothesis"]
-    assert "recurring" in hypothesis_recurring.lower(), \
+    assert "recurring" in hypothesis_recurring.lower(), (
         f"Expected 'recurring' in hypothesis but got: {hypothesis_recurring}"
+    )
