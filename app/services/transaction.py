@@ -9,6 +9,7 @@ from uuid import UUID, uuid4
 
 from sqlalchemy.orm import Session
 
+from app.metrics import transactions_ingested_total
 from app.models.enums import TransactionSource, TransactionStatus
 from app.models.transaction import Transaction
 from app.repositories.account import AccountRepository
@@ -108,6 +109,9 @@ class TransactionService:
                 "status": TransactionStatus.PENDING.value,
             },
         )
+
+        # Business metric: increment after successful create (same code path as AuditEvent)
+        transactions_ingested_total.labels(source=source).inc()
 
         return transaction, True
 

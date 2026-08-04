@@ -17,6 +17,7 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
+from app.metrics import transactions_reconciled_total
 from app.models.enums import TransactionStatus
 from app.models.transaction import Transaction
 from app.repositories.audit_event import AuditEventRepository
@@ -101,6 +102,9 @@ class ReconcileService:
                 "matched_at": txn.matched_at.isoformat(),
             },
         )
+
+        # Business metric: increment after successful match (same code path as AuditEvent)
+        transactions_reconciled_total.inc()
 
         return txn
 

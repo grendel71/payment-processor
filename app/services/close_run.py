@@ -9,6 +9,7 @@ from uuid import UUID, uuid4
 
 from sqlalchemy.orm import Session
 
+from app.metrics import close_runs_total, close_unmatched_transactions
 from app.models.close_run import CloseRun
 from app.models.enums import CloseRunStatus
 from app.repositories.audit_event import AuditEventRepository
@@ -67,6 +68,9 @@ class CloseRunService:
             close_run = self._execute_transition(
                 close_run, CloseRunStatus.REVIEWING, unmatched_count
             )
+
+        # Business metric: set the unmatched-transaction gauge for the period
+        close_unmatched_transactions.labels(period=period).set(unmatched_count)
 
         return close_run
 
@@ -145,6 +149,9 @@ class CloseRunService:
         if unmatched_count is not None:
             close_run.unmatched_count = unmatched_count
         self._session.flush()
+
+        # Business metric: increment close-run transition counter (same code path as AuditEvent)
+        close_runs_total.labels(status=to_status.value).inc()
 
         # Write audit event
         self._audit.create_generic(

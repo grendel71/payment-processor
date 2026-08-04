@@ -30,6 +30,7 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
+from app.metrics import variance_alerts_total
 from app.models.enums import VarianceSeverity
 from app.repositories.budget import BudgetRepository
 from app.repositories.transaction import TransactionRepository
@@ -130,6 +131,9 @@ class VarianceService:
                     budget_cents=budget_cents,
                     pct_variance=pct_variance,
                 )
+
+                # Business metric: increment after each alert creation (same code path as alert row)
+                variance_alerts_total.labels(severity=severity.value).inc()
 
             results.append(
                 VarianceResult(
